@@ -5,17 +5,19 @@ export function sanitizeString(value: string): string {
     .trim();
 }
 
-export function sanitizeObject<T extends Record<string, unknown>>(input: T): T {
-  const result = { ...input };
-  for (const key of Object.keys(result)) {
-    const value = result[key];
-    if (typeof value === "string") {
-      (result as Record<string, unknown>)[key] = sanitizeString(value);
-    } else if (Array.isArray(value)) {
-      (result as Record<string, unknown>)[key] = value.map((item) =>
-        typeof item === "string" ? sanitizeString(item) : item,
-      );
-    }
+function sanitizeValue(value: unknown): unknown {
+  if (typeof value === "string") return sanitizeString(value);
+  if (Array.isArray(value)) return value.map(sanitizeValue);
+  if (value && typeof value === "object") {
+    return sanitizeObject(value as Record<string, unknown>);
   }
-  return result;
+  return value;
+}
+
+export function sanitizeObject<T extends Record<string, unknown>>(input: T): T {
+  const result: Record<string, unknown> = {};
+  for (const key of Object.keys(input)) {
+    result[key] = sanitizeValue(input[key]);
+  }
+  return result as T;
 }

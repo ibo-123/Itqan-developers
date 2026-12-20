@@ -1,4 +1,5 @@
 import { Notification } from "@/models/Notification";
+import { sendEmail } from "@/lib/email";
 
 type SendNotificationInput = {
   type:
@@ -15,7 +16,7 @@ type SendNotificationInput = {
 };
 
 /**
- * Queues a notification and attempts email delivery when RESEND_API_KEY is set.
+ * Queues a notification and attempts email delivery when Gmail API, Resend, or SMTP is set.
  * Never includes sensitive evaluation notes or internal admin comments.
  */
 export async function queueNotification(input: SendNotificationInput) {
@@ -29,47 +30,28 @@ export async function queueNotification(input: SendNotificationInput) {
     status: "queued",
   });
 
-  const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.EMAIL_FROM || "ITQAN DEVELOPERS <onboarding@resend.dev>";
+  const result = await sendEmail({
+    to: input.recipientEmail,
+    subject: input.subject,
+    body: input.body,
+  });
 
-  if (!apiKey) {
+  if (result.skipped) {
     doc.status = "skipped";
-    doc.error = "RESEND_API_KEY not configured; notification queued only.";
+    doc.error = result.error || "";
     await doc.save();
     return doc;
   }
 
-  try {
-    const response = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        from,
-        to: [input.recipientEmail],
-        subject: input.subject,
-        text: input.body,
-      }),
-    });
-
-    if (!response.ok) {
-      const text = await response.text();
-      doc.status = "failed";
-      doc.error = text.slice(0, 500);
-      await doc.save();
-      return doc;
-    }
-
-    doc.status = "sent";
-    doc.sentAt = new Date();
-    await doc.save();
-    return doc;
-  } catch (error) {
+  if (!result.ok) {
     doc.status = "failed";
-    doc.error = error instanceof Error ? error.message : "Email send failed";
+    doc.error = result.error || "Email send failed";
     await doc.save();
     return doc;
   }
+
+  doc.status = "sent";
+  doc.sentAt = new Date();
+  await doc.save();
+  return doc;
 }

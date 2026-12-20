@@ -15,7 +15,7 @@ export default function ApplyPage() {
       <PageHero
         eyebrow="Join the community"
         title="Membership application"
-        description="Apply to join ITQAN DEVELOPERS. Share your background, interests, and motivation. Beginners are welcome. Your information remains confidential."
+        description="Apply to join ITQAN DEVELOPERS. Share your profiles, skills, projects, and availability. Your information remains confidential."
       />
       <section className="bg-soft py-16 sm:py-20">
         <Container className="max-w-3xl">

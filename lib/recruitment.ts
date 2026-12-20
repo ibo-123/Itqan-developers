@@ -1,5 +1,8 @@
 import { RecruitmentSettings } from "@/models/RecruitmentSettings";
 
+const DEFAULT_CLOSE_MESSAGE =
+  "Applications are currently closed. Follow ITQAN DEVELOPERS for the next recruitment update.";
+
 export type RecruitmentGate = {
   allowed: boolean;
   reason?: string;
@@ -10,6 +13,7 @@ export type RecruitmentGate = {
     announcement: string;
     opensAt: Date | null;
     deadline: Date | null;
+    closeMessage: string;
     maxSelectedApplicants: number;
     stages: string[];
   };
@@ -22,25 +26,43 @@ export async function getRecruitmentSettings() {
   return settings;
 }
 
-export async function assertRecruitmentOpen(): Promise<RecruitmentGate> {
-  const settings = await getRecruitmentSettings();
-  const now = new Date();
-
-  const payload = {
+function toPayload(settings: Awaited<ReturnType<typeof getRecruitmentSettings>>) {
+  return {
     title: settings.title,
     description: settings.description,
     isOpen: settings.isOpen,
     announcement: settings.announcement,
     opensAt: settings.opensAt ?? null,
     deadline: settings.deadline ?? null,
+    closeMessage: settings.closeMessage || DEFAULT_CLOSE_MESSAGE,
     maxSelectedApplicants: settings.maxSelectedApplicants ?? 7,
     stages: settings.stages || [],
   };
+}
+
+export async function assertRecruitmentOpen(): Promise<RecruitmentGate> {
+  const settings = await getRecruitmentSettings();
+  const now = new Date();
+  const closeMessage = settings.closeMessage || DEFAULT_CLOSE_MESSAGE;
+
+  if (settings.deadline && now > settings.deadline) {
+    if (settings.isOpen) {
+      settings.isOpen = false;
+      await settings.save();
+    }
+    return {
+      allowed: false,
+      reason: closeMessage,
+      settings: { ...toPayload(settings), isOpen: false },
+    };
+  }
+
+  const payload = toPayload(settings);
 
   if (!settings.isOpen) {
     return {
       allowed: false,
-      reason: "Applications are currently closed by the recruitment committee.",
+      reason: closeMessage,
       settings: payload,
     };
   }
@@ -49,14 +71,6 @@ export async function assertRecruitmentOpen(): Promise<RecruitmentGate> {
     return {
       allowed: false,
       reason: "Applications have not opened yet.",
-      settings: payload,
-    };
-  }
-
-  if (settings.deadline && now > settings.deadline) {
-    return {
-      allowed: false,
-      reason: "The application deadline has passed.",
       settings: payload,
     };
   }

@@ -5,7 +5,7 @@ import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { handleApiError, jsonError, jsonOk } from "@/lib/api";
 import { Application } from "@/models/Application";
 import { normalizeStatus } from "@/lib/recruitment";
-import { INTERESTS, STATUS_LABELS } from "@/lib/constants";
+import { STATUS_LABELS, TIME_COMMITMENTS } from "@/lib/constants";
 
 export async function POST(request: NextRequest) {
   try {
@@ -30,30 +30,19 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const interests = (
-      application.areasOfInterest?.length
-        ? application.areasOfInterest
-        : [
-            application.preferredPosition ||
-              application.preferredSpecialization,
-          ]
-    )
-      .filter(Boolean)
-      .map(
-        (id) =>
-          INTERESTS.find((item) => item.id === id)?.title || String(id),
-      );
-
     const status = normalizeStatus(application.status);
+    const timeLabel =
+      TIME_COMMITMENTS.find((item) => item.id === application.timeCommitment)
+        ?.label || application.timeCommitment;
 
     return jsonOk({
       application: {
         fullName: application.fullName,
         email: application.email,
         department: application.department,
-        yearOfStudy: application.yearOfStudy,
-        preferredPosition: interests.join(", ") || "—",
-        secondaryPosition: "",
+        universityId: application.universityId,
+        skills: (application.skills || []).join(", ") || "—",
+        timeCommitment: timeLabel || "—",
         status,
         statusLabel: STATUS_LABELS[status] || status,
         submittedAt: application.createdAt,

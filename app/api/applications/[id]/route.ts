@@ -94,15 +94,12 @@ export async function PATCH(request: NextRequest, { params }: Params) {
           email: application.email,
           phone: application.phone,
           department: application.department,
-          yearOfStudy: application.yearOfStudy,
-          specializations:
-            application.areasOfInterest?.length
+          yearOfStudy: application.yearOfStudy || "",
+          specializations: application.skills?.length
+            ? application.skills
+            : application.areasOfInterest?.length
               ? application.areasOfInterest
-              : [
-                  application.preferredPosition ||
-                    application.preferredSpecialization,
-                  application.secondaryPosition,
-                ].filter(Boolean),
+              : [],
           roleTitle: "Member",
           isActive: true,
           applicationId: application._id,

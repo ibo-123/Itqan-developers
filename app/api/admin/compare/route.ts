@@ -35,10 +35,9 @@ export async function GET(request: NextRequest) {
         id: String(app._id),
         fullName: app.fullName,
         department: app.department,
-        yearOfStudy: app.yearOfStudy,
-        preferredPosition:
-          app.preferredPosition || app.preferredSpecialization,
-        experienceLevel: app.experienceLevel,
+        universityId: app.universityId,
+        preferredPosition: (app.skills || []).join(", ") || "—",
+        experienceLevel: app.workedInGroupProjects || "—",
         timeCommitment: app.timeCommitment,
         status: app.status,
         evaluation: evalMap.get(String(app._id)) || null,

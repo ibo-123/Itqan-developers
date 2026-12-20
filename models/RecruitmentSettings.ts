@@ -17,6 +17,12 @@ const RecruitmentSettingsSchema = new Schema(
     isOpen: { type: Boolean, default: true },
     opensAt: { type: Date, default: null },
     deadline: { type: Date, default: null },
+    closeMessage: {
+      type: String,
+      trim: true,
+      default:
+        "Applications are currently closed. Follow ITQAN DEVELOPERS for the next recruitment update.",
+    },
     maxSelectedApplicants: { type: Number, default: 50, min: 1 },
     announcement: {
       type: String,
@@ -57,8 +63,11 @@ export type RecruitmentSettingsDocument = InferSchemaType<
   _id: mongoose.Types.ObjectId;
 };
 
+if (mongoose.models.RecruitmentSettings) {
+  mongoose.deleteModel("RecruitmentSettings");
+}
+
 export const RecruitmentSettings: Model<RecruitmentSettingsDocument> =
-  mongoose.models.RecruitmentSettings ||
   mongoose.model<RecruitmentSettingsDocument>(
     "RecruitmentSettings",
     RecruitmentSettingsSchema,

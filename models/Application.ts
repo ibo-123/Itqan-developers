@@ -12,6 +12,14 @@ const StatusHistorySchema = new Schema(
   { _id: false },
 );
 
+const ProjectEntrySchema = new Schema(
+  {
+    githubRepoUrl: { type: String, trim: true, default: "" },
+    deployedUrl: { type: String, trim: true, default: "" },
+  },
+  { _id: false },
+);
+
 const ApplicationSchema = new Schema(
   {
     fullName: { type: String, required: true, trim: true, maxlength: 100 },
@@ -26,10 +34,21 @@ const ApplicationSchema = new Schema(
     },
     phone: { type: String, required: true, trim: true, maxlength: 20 },
     department: { type: String, required: true, trim: true, maxlength: 100 },
-    yearOfStudy: { type: String, required: true, trim: true, maxlength: 30 },
+    githubUrl: { type: String, trim: true, default: "" },
+    portfolioUrl: { type: String, trim: true, default: "" },
+    linkedinUrl: { type: String, trim: true, default: "" },
+    telegramHandle: { type: String, trim: true, default: "" },
+    skills: [{ type: String, trim: true }],
+    timeCommitment: { type: String, required: true, trim: true },
+    projects: { type: [ProjectEntrySchema], default: [] },
+    aboutYourself: { type: String, trim: true, default: "" },
+    skillsJourney: { type: String, trim: true, default: "" },
+    workedInGroupProjects: { type: String, enum: ["yes", "no"], default: "no" },
+    groupProjectDetails: { type: String, trim: true, default: "" },
+    // Legacy fields retained so older records remain readable
+    yearOfStudy: { type: String, trim: true, default: "", maxlength: 30 },
     academicBackground: { type: String, trim: true, default: "" },
     areasOfInterest: [{ type: String, trim: true }],
-    // Legacy fields retained for older records
     preferredPosition: { type: String, trim: true, default: "", index: true },
     secondaryPosition: { type: String, trim: true, default: "" },
     preferredSpecialization: {
@@ -46,23 +65,20 @@ const ApplicationSchema = new Schema(
     gitExperience: { type: String, trim: true, default: "" },
     experienceLevel: {
       type: String,
-      enum: ["beginner", "intermediate", "advanced", "expert"],
-      required: true,
+      enum: ["beginner", "intermediate", "advanced", "expert", ""],
+      default: "",
       index: true,
     },
     previousProjects: { type: String, trim: true, default: "" },
-    githubUrl: { type: String, trim: true, default: "" },
-    portfolioUrl: { type: String, trim: true, default: "" },
-    whyJoin: { type: String, required: true, trim: true, maxlength: 2000 },
+    whyJoin: { type: String, trim: true, default: "", maxlength: 2000 },
     whyAstuMsj: { type: String, trim: true, default: "" },
-    contribution: { type: String, required: true, trim: true, maxlength: 2000 },
-    learningGoals: { type: String, required: true, trim: true, maxlength: 2000 },
+    contribution: { type: String, trim: true, default: "", maxlength: 2000 },
+    learningGoals: { type: String, trim: true, default: "", maxlength: 2000 },
     collaborativeExperience: { type: String, trim: true, default: "" },
-    timeCommitment: { type: String, required: true, trim: true },
-    willingToParticipate: { type: Boolean, required: true },
+    willingToParticipate: { type: Boolean, default: true },
     willingToParticipateAllPhases: { type: Boolean, default: true },
     willingToCollaborate: { type: Boolean, default: true },
-    agreeToConduct: { type: Boolean, required: true },
+    agreeToConduct: { type: Boolean, default: true },
     status: {
       type: String,
       enum: APPLICATION_STATUSES,
@@ -82,14 +98,19 @@ const ApplicationSchema = new Schema(
   { timestamps: true },
 );
 
-ApplicationSchema.index({ department: 1, yearOfStudy: 1 });
+ApplicationSchema.index({ department: 1, createdAt: -1 });
 ApplicationSchema.index({ status: 1, createdAt: -1 });
-ApplicationSchema.index({ areasOfInterest: 1 });
+ApplicationSchema.index({ skills: 1 });
 
 export type ApplicationDocument = InferSchemaType<typeof ApplicationSchema> & {
   _id: mongoose.Types.ObjectId;
 };
 
-export const Application: Model<ApplicationDocument> =
-  mongoose.models.Application ||
-  mongoose.model<ApplicationDocument>("Application", ApplicationSchema);
+if (mongoose.models.Application) {
+  mongoose.deleteModel("Application");
+}
+
+export const Application: Model<ApplicationDocument> = mongoose.model<ApplicationDocument>(
+  "Application",
+  ApplicationSchema,
+);

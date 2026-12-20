@@ -17,8 +17,19 @@ export const NAV_LINKS = [
   { href: "/projects", label: "Projects" },
   { href: "/#recruitment", label: "Recruitment" },
   { href: "/contact", label: "Contact" },
-  { href: "/apply", label: "Apply" },
+] as const;
+
+export const NAV_UTILITY_LINKS = [
   { href: "/status", label: "Track Application" },
+  { href: "/apply", label: "Apply" },
+] as const;
+
+export const TIME_COMMITMENTS = [
+  { id: "1-2", label: "1–2 hours" },
+  { id: "3-4", label: "3–4 hours" },
+  { id: "5-6", label: "5–6 hours" },
+  { id: "7-8", label: "7–8 hours" },
+  { id: "8+", label: "8+ hours" },
 ] as const;
 
 /** Areas of interest — not guaranteed seat assignments. */

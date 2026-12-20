@@ -13,25 +13,22 @@ type Application = {
   phone: string;
   universityId?: string;
   department: string;
-  yearOfStudy: string;
-  academicBackground?: string;
-  preferredPosition?: string;
-  secondaryPosition?: string;
-  preferredSpecialization?: string;
-  programmingLanguages?: string;
-  frameworks?: string;
-  databaseExperience?: string;
-  gitExperience?: string;
-  experienceLevel: string;
-  previousProjects?: string;
+  yearOfStudy?: string;
   githubUrl?: string;
   portfolioUrl?: string;
-  whyJoin: string;
-  whyAstuMsj?: string;
-  contribution: string;
+  linkedinUrl?: string;
+  telegramHandle?: string;
+  skills?: string[];
+  projects?: { githubRepoUrl?: string; deployedUrl?: string }[];
+  aboutYourself?: string;
+  skillsJourney?: string;
+  workedInGroupProjects?: string;
+  groupProjectDetails?: string;
+  previousProjects?: string;
+  whyJoin?: string;
+  contribution?: string;
   learningGoals?: string;
   timeCommitment: string;
-  willingToParticipateAllPhases?: boolean;
   status: string;
   statusHistory?: {
     status: string;
@@ -167,6 +164,15 @@ export default function ApplicationDetailPage() {
         <p className="mt-1 text-sm text-ink/60">
           {application.email} · {application.phone}
         </p>
+        <div className="mt-3">
+          <Button
+            href={`/admin/dashboard/emails?ids=${application._id}`}
+            variant="secondary"
+            size="sm"
+          >
+            Email applicant
+          </Button>
+        </div>
       </div>
 
       {message ? (
@@ -182,45 +188,63 @@ export default function ApplicationDetailPage() {
 
       <section className="grid gap-6 lg:grid-cols-2">
         <div className="space-y-3 border border-emerald/10 bg-white p-5 text-sm">
-          <Info label="Student ID" value={application.universityId || "—"} />
+          <Info label="University ID" value={application.universityId || "—"} />
           <Info label="Department" value={application.department} />
-          <Info label="Year" value={application.yearOfStudy} />
           <Info
-            label="Areas of interest"
+            label="Telegram"
             value={
-              (application as { areasOfInterest?: string[] }).areasOfInterest
-                ?.join(", ") ||
-              application.preferredPosition ||
-              application.preferredSpecialization ||
-              "—"
+              application.telegramHandle
+                ? `@${application.telegramHandle.replace(/^@/, "")}`
+                : "—"
             }
           />
-          <Info label="Experience" value={application.experienceLevel} />
-          <Info label="Languages" value={application.programmingLanguages || "—"} />
-          <Info label="Frameworks" value={application.frameworks || "—"} />
-          <Info label="Database" value={application.databaseExperience || "—"} />
-          <Info label="Git/GitHub" value={application.gitExperience || "—"} />
-          <Info label="Availability" value={application.timeCommitment} />
           <Info label="GitHub" value={application.githubUrl || "—"} />
+          <Info label="LinkedIn" value={application.linkedinUrl || "—"} />
           <Info label="Portfolio" value={application.portfolioUrl || "—"} />
+          <Info
+            label="Skills"
+            value={(application.skills || []).join(", ") || "—"}
+          />
+          <Info label="Availability" value={application.timeCommitment} />
+          <Info
+            label="Group projects"
+            value={application.workedInGroupProjects || "—"}
+          />
           <Info label="Tracking code" value={application.trackingCode || "—"} />
         </div>
 
         <div className="space-y-4 border border-emerald/10 bg-white p-5 text-sm">
-          <Block title="Why ITQAN" body={application.whyJoin} />
           <Block
-            title="Learning goals"
-            body={application.learningGoals || application.whyAstuMsj || "—"}
-          />
-          <Block title="Contribution" body={application.contribution} />
-          <Block
-            title="Previous projects"
-            body={application.previousProjects || "—"}
+            title="About yourself"
+            body={application.aboutYourself || application.whyJoin || "—"}
           />
           <Block
-            title="Academic background"
-            body={application.academicBackground || "—"}
+            title="Skills and journey"
+            body={application.skillsJourney || application.learningGoals || "—"}
           />
+          <Block
+            title="Group project experience"
+            body={application.groupProjectDetails || "—"}
+          />
+          <div>
+            <p className="text-xs uppercase tracking-wide text-ink/45">Projects</p>
+            {application.projects?.length ? (
+              <ul className="mt-2 space-y-2">
+                {application.projects.map((project, index) => (
+                  <li key={`${project.githubRepoUrl}-${index}`}>
+                    <p className="break-all text-ink">{project.githubRepoUrl}</p>
+                    {project.deployedUrl ? (
+                      <p className="break-all text-ink/60">{project.deployedUrl}</p>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-1 whitespace-pre-wrap text-ink/80">
+                {application.previousProjects || "—"}
+              </p>
+            )}
+          </div>
         </div>
       </section>
 

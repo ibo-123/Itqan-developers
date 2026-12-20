@@ -1,71 +1,57 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useFieldArray, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CheckCircle2, ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
+import {
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Loader2,
+  Plus,
+  Trash2,
+} from "lucide-react";
 import {
   applicationSchema,
-  experienceLevelLabels,
   type ApplicationInput,
 } from "@/lib/validations/application";
-import { INTERESTS } from "@/lib/constants";
+import { TIME_COMMITMENTS } from "@/lib/constants";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
 
 const STEPS = [
   {
     id: "personal",
-    title: "Personal",
-    fields: [
-      "fullName",
-      "email",
-      "phone",
-      "universityId",
-      "department",
-      "yearOfStudy",
-    ],
+    title: "Your details",
+    fields: ["fullName", "email", "phone", "department", "universityId"],
   },
   {
-    id: "technical",
-    title: "Technical",
-    fields: [
-      "programmingLanguages",
-      "frameworks",
-      "developmentInterestsText",
-      "experienceLevel",
-      "previousProjects",
-      "githubUrl",
-      "portfolioUrl",
-    ],
+    id: "profiles",
+    title: "Profiles",
+    fields: ["githubUrl", "portfolioUrl", "linkedinUrl", "telegramHandle"],
   },
   {
-    id: "interests",
-    title: "Interests",
-    fields: ["areasOfInterest"],
+    id: "skills",
+    title: "Skills & time",
+    fields: ["skills", "timeCommitment"],
   },
   {
-    id: "motivation",
-    title: "Motivation",
+    id: "projects",
+    title: "Projects",
+    fields: ["projects"],
+  },
+  {
+    id: "about",
+    title: "About you",
     fields: [
-      "whyJoin",
-      "learningGoals",
-      "contribution",
-      "collaborativeExperience",
-      "timeCommitment",
-      "willingToParticipate",
-      "agreeToConduct",
+      "aboutYourself",
+      "skillsJourney",
+      "workedInGroupProjects",
+      "groupProjectDetails",
     ],
   },
   { id: "review", title: "Review", fields: [] },
 ] as const;
-
-const timeOptions = [
-  "1–3 hours / week",
-  "4–6 hours / week",
-  "7–10 hours / week",
-  "10+ hours / week",
-];
 
 type Gate = {
   allowed: boolean;
@@ -73,36 +59,38 @@ type Gate = {
   settings?: { announcement?: string };
 };
 
+function filledProjects(projects: ApplicationInput["projects"] | undefined) {
+  return (projects || []).filter(
+    (project) => project.githubRepoUrl.trim() || project.deployedUrl?.trim(),
+  );
+}
+
 export function ApplicationWizard() {
   const [step, setStep] = useState(0);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [success, setSuccess] = useState<{ trackingCode: string } | null>(null);
   const [gate, setGate] = useState<Gate | null>(null);
+  const [skillDraft, setSkillDraft] = useState("");
 
   const form = useForm<ApplicationInput>({
     resolver: zodResolver(applicationSchema),
     defaultValues: {
       fullName: "",
-      universityId: "",
       email: "",
       phone: "",
       department: "",
-      yearOfStudy: "",
-      programmingLanguages: "",
-      frameworks: "",
-      developmentInterestsText: "",
-      experienceLevel: "beginner",
-      previousProjects: "",
+      universityId: "",
       githubUrl: "",
       portfolioUrl: "",
-      areasOfInterest: [],
-      whyJoin: "",
-      learningGoals: "",
-      contribution: "",
-      collaborativeExperience: "",
-      timeCommitment: "",
-      willingToParticipate: false,
-      agreeToConduct: false,
+      linkedinUrl: "",
+      telegramHandle: "",
+      skills: [],
+      timeCommitment: "" as ApplicationInput["timeCommitment"],
+      projects: [{ githubRepoUrl: "", deployedUrl: "" }],
+      aboutYourself: "",
+      skillsJourney: "",
+      workedInGroupProjects: "" as ApplicationInput["workedInGroupProjects"],
+      groupProjectDetails: "",
     },
     mode: "onTouched",
   });
@@ -113,11 +101,20 @@ export function ApplicationWizard() {
     trigger,
     watch,
     setValue,
+    getValues,
+    control,
+    setError,
+    clearErrors,
     formState: { errors, isSubmitting },
   } = form;
 
+  const { fields, append, remove } = useFieldArray({
+    control,
+    name: "projects",
+  });
+
   const values = watch();
-  const selectedInterests = values.areasOfInterest || [];
+  const skills = values.skills || [];
 
   useEffect(() => {
     fetch("/api/admin/recruitment")
@@ -137,17 +134,47 @@ export function ApplicationWizard() {
     [step],
   );
 
-  function toggleInterest(id: string) {
-    const next = selectedInterests.includes(id)
-      ? selectedInterests.filter((item) => item !== id)
-      : [...selectedInterests, id];
-    setValue("areasOfInterest", next, { shouldValidate: true });
+  function addSkill() {
+    const next = skillDraft.trim();
+    if (!next) return;
+    if (skills.some((skill) => skill.toLowerCase() === next.toLowerCase())) {
+      setSkillDraft("");
+      return;
+    }
+    setValue("skills", [...skills, next], { shouldValidate: true });
+    setSkillDraft("");
+  }
+
+  function removeSkill(skill: string) {
+    setValue(
+      "skills",
+      skills.filter((item) => item !== skill),
+      { shouldValidate: true },
+    );
   }
 
   async function nextStep() {
-    const fields = [...STEPS[step].fields] as (keyof ApplicationInput)[];
-    if (fields.length) {
-      const ok = await trigger(fields);
+    if (STEPS[step].id === "projects") {
+      const cleaned = filledProjects(getValues("projects")).map((project) => ({
+        githubRepoUrl: project.githubRepoUrl || "",
+        deployedUrl: project.deployedUrl || "",
+      }));
+      setValue("projects", cleaned.length ? cleaned : [], {
+        shouldValidate: false,
+      });
+      if (cleaned.length) {
+        const ok = await trigger("projects");
+        if (!ok) return;
+      } else {
+        clearErrors("projects");
+      }
+      setStep((s) => Math.min(s + 1, STEPS.length - 1));
+      return;
+    }
+
+    const fieldsToCheck = [...STEPS[step].fields] as (keyof ApplicationInput)[];
+    if (fieldsToCheck.length) {
+      const ok = await trigger(fieldsToCheck);
       if (!ok) return;
     }
     setStep((s) => Math.min(s + 1, STEPS.length - 1));
@@ -155,18 +182,22 @@ export function ApplicationWizard() {
 
   async function onSubmit(data: ApplicationInput) {
     setSubmitError(null);
+    const payload = {
+      ...data,
+      projects: filledProjects(data.projects),
+    };
     try {
       const res = await fetch("/api/applications", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
+        body: JSON.stringify(payload),
       });
-      const payload = await res.json();
+      const body = await res.json();
       if (!res.ok) {
-        setSubmitError(payload.error || "Submission failed. Please try again.");
+        setSubmitError(body.error || "Submission failed. Please try again.");
         return;
       }
-      setSuccess({ trackingCode: payload.trackingCode });
+      setSuccess({ trackingCode: body.trackingCode });
     } catch {
       setSubmitError("Network error. Please check your connection.");
     }
@@ -193,8 +224,7 @@ export function ApplicationWizard() {
           Application submitted
         </h2>
         <p className="mx-auto mt-3 max-w-md text-ink/70">
-          Welcome to the ITQAN DEVELOPERS recruitment process. Save your tracking
-          code to check your status later.
+          Save your tracking code to check your status later.
         </p>
         <p className="mt-6 inline-block border border-gold/40 bg-soft px-4 py-3 font-mono text-lg tracking-wider text-emerald">
           {success.trackingCode}
@@ -208,8 +238,9 @@ export function ApplicationWizard() {
     );
   }
 
-  const interestTitle = (id: string) =>
-    INTERESTS.find((item) => item.id === id)?.title || id;
+  const timeLabel =
+    TIME_COMMITMENTS.find((item) => item.id === values.timeCommitment)?.label ||
+    values.timeCommitment;
 
   return (
     <div className="border border-emerald/15 bg-white">
@@ -231,192 +262,356 @@ export function ApplicationWizard() {
             style={{ width: `${progress}%` }}
           />
         </div>
+        <ol className="mt-4 hidden gap-2 sm:flex">
+          {STEPS.map((item, index) => (
+            <li
+              key={item.id}
+              className={cn(
+                "flex-1 border-b-2 pb-2 text-[11px] uppercase tracking-[0.12em]",
+                index === step
+                  ? "border-emerald text-emerald"
+                  : index < step
+                    ? "border-gold/60 text-ink/55"
+                    : "border-emerald/10 text-ink/35",
+              )}
+            >
+              {item.title}
+            </li>
+          ))}
+        </ol>
         {gate?.settings?.announcement ? (
           <p className="mt-4 text-sm text-ink/60">{gate.settings.announcement}</p>
         ) : null}
       </div>
 
       <form
-        onSubmit={handleSubmit(onSubmit)}
+        onSubmit={handleSubmit(onSubmit, () => {
+          setError("root", { message: "Please review the highlighted fields." });
+        })}
         className="space-y-6 px-5 py-6 sm:px-8"
         noValidate
       >
         {step === 0 && (
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Full name *" error={errors.fullName?.message}>
-              <input className={inputClass} {...register("fullName")} />
-            </Field>
-            <Field label="ASTU student ID *" error={errors.universityId?.message}>
-              <input className={inputClass} {...register("universityId")} />
+              <input className={inputClass} autoComplete="name" {...register("fullName")} />
             </Field>
             <Field label="Email *" error={errors.email?.message}>
-              <input type="email" className={inputClass} {...register("email")} />
+              <input type="email" className={inputClass} autoComplete="email" {...register("email")} />
             </Field>
-            <Field label="Phone *" error={errors.phone?.message}>
-              <input className={inputClass} {...register("phone")} />
+            <Field label="Phone number *" error={errors.phone?.message}>
+              <input className={inputClass} autoComplete="tel" {...register("phone")} />
             </Field>
             <Field label="Department *" error={errors.department?.message}>
               <input className={inputClass} {...register("department")} />
             </Field>
-            <Field label="Current academic year *" error={errors.yearOfStudy?.message}>
-              <input
-                className={inputClass}
-                placeholder="e.g. 2nd Year"
-                {...register("yearOfStudy")}
-              />
+            <Field
+              label="University ID *"
+              error={errors.universityId?.message}
+              className="sm:col-span-2"
+            >
+              <input className={inputClass} {...register("universityId")} />
             </Field>
           </div>
         )}
 
         {step === 1 && (
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Programming languages" error={errors.programmingLanguages?.message}>
-              <input className={inputClass} {...register("programmingLanguages")} />
-            </Field>
-            <Field label="Frameworks & technologies" error={errors.frameworks?.message}>
-              <input className={inputClass} {...register("frameworks")} />
+          <div className="grid gap-4">
+            <Field label="GitHub profile link *" error={errors.githubUrl?.message}>
+              <input
+                className={inputClass}
+                placeholder="https://github.com/username"
+                {...register("githubUrl")}
+              />
             </Field>
             <Field
-              label="Development interests"
-              error={errors.developmentInterestsText?.message}
-              className="sm:col-span-2"
+              label="Portfolio link (optional)"
+              error={errors.portfolioUrl?.message}
             >
               <input
                 className={inputClass}
-                placeholder="Optional short note about what you enjoy building"
-                {...register("developmentInterestsText")}
+                placeholder="https://"
+                {...register("portfolioUrl")}
               />
             </Field>
-            <Field label="Technical experience level *" error={errors.experienceLevel?.message}>
-              <select className={inputClass} {...register("experienceLevel")}>
-                {Object.entries(experienceLevelLabels).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </select>
+            <Field label="LinkedIn profile *" error={errors.linkedinUrl?.message}>
+              <input
+                className={inputClass}
+                placeholder="https://linkedin.com/in/username"
+                {...register("linkedinUrl")}
+              />
             </Field>
-            <Field label="GitHub profile" error={errors.githubUrl?.message}>
-              <input type="url" className={inputClass} placeholder="https://" {...register("githubUrl")} />
-            </Field>
-            <Field label="Portfolio URL" error={errors.portfolioUrl?.message} className="sm:col-span-2">
-              <input type="url" className={inputClass} placeholder="https://" {...register("portfolioUrl")} />
-            </Field>
-            <Field label="Previous projects" error={errors.previousProjects?.message} className="sm:col-span-2">
-              <textarea rows={4} className={inputClass} {...register("previousProjects")} />
+            <Field label="Telegram handle *" error={errors.telegramHandle?.message}>
+              <input
+                className={inputClass}
+                placeholder="@username"
+                {...register("telegramHandle")}
+              />
             </Field>
           </div>
         )}
 
         {step === 2 && (
-          <div>
-            <p className="mb-3 text-sm text-ink/65">
-              Select one or more areas of interest. These guide placement
-              conversations — they are not guaranteed role assignments.
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {INTERESTS.map((item) => {
-                const active = selectedInterests.includes(item.id);
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => toggleInterest(item.id)}
-                    className={cn(
-                      "border px-3 py-2 text-left text-sm transition",
-                      active
-                        ? "border-emerald bg-emerald/10 text-emerald"
-                        : "border-emerald/15 text-ink/70 hover:border-emerald/40",
-                    )}
-                  >
-                    {item.title}
-                  </button>
-                );
-              })}
-            </div>
-            {errors.areasOfInterest ? (
-              <p className="mt-3 text-sm text-red-700">
-                {errors.areasOfInterest.message}
+          <div className="space-y-6">
+            <div>
+              <p className="mb-1.5 text-sm font-medium text-ink">Skills *</p>
+              <p className="mb-3 text-sm text-ink/55">
+                Add the skills you currently have. Press Enter or Add after each one.
               </p>
-            ) : null}
+              <div className="flex gap-2">
+                <input
+                  className={inputClass}
+                  value={skillDraft}
+                  placeholder="e.g. JavaScript, UI design, Python"
+                  onChange={(event) => setSkillDraft(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") {
+                      event.preventDefault();
+                      addSkill();
+                    }
+                  }}
+                />
+                <Button type="button" variant="secondary" onClick={addSkill}>
+                  Add
+                </Button>
+              </div>
+              {skills.length ? (
+                <ul className="mt-3 flex flex-wrap gap-2">
+                  {skills.map((skill) => (
+                    <li
+                      key={skill}
+                      className="inline-flex items-center gap-2 border border-emerald/15 bg-soft px-3 py-1.5 text-sm text-ink"
+                    >
+                      {skill}
+                      <button
+                        type="button"
+                        className="text-ink/45 hover:text-red-700"
+                        aria-label={`Remove ${skill}`}
+                        onClick={() => removeSkill(skill)}
+                      >
+                        ×
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              {errors.skills ? (
+                <p className="mt-2 text-xs text-red-700">{errors.skills.message}</p>
+              ) : null}
+            </div>
+
+            <fieldset>
+              <legend className="mb-3 text-sm font-medium text-ink">
+                Time you can spend *
+              </legend>
+              <div className="grid gap-2 sm:grid-cols-5">
+                {TIME_COMMITMENTS.map((option) => {
+                  const active = values.timeCommitment === option.id;
+                  return (
+                    <label
+                      key={option.id}
+                      className={cn(
+                        "cursor-pointer border px-3 py-3 text-center text-sm transition",
+                        active
+                          ? "border-emerald bg-emerald/10 text-emerald"
+                          : "border-emerald/15 text-ink/70 hover:border-emerald/40",
+                      )}
+                    >
+                      <input
+                        type="radio"
+                        value={option.id}
+                        className="sr-only"
+                        {...register("timeCommitment")}
+                      />
+                      {option.label}
+                    </label>
+                  );
+                })}
+              </div>
+              {errors.timeCommitment ? (
+                <p className="mt-2 text-xs text-red-700">
+                  {errors.timeCommitment.message}
+                </p>
+              ) : null}
+            </fieldset>
           </div>
         )}
 
         {step === 3 && (
-          <div className="grid gap-4">
-            <Field label="Why do you want to join ITQAN DEVELOPERS? *" error={errors.whyJoin?.message}>
-              <textarea rows={4} className={inputClass} {...register("whyJoin")} />
-            </Field>
-            <Field label="What do you hope to learn? *" error={errors.learningGoals?.message}>
-              <textarea rows={3} className={inputClass} {...register("learningGoals")} />
-            </Field>
-            <Field label="What can you contribute to the team? *" error={errors.contribution?.message}>
-              <textarea rows={4} className={inputClass} {...register("contribution")} />
-            </Field>
-            <Field
-              label="Have you worked on collaborative projects before?"
-              error={errors.collaborativeExperience?.message}
+          <div className="space-y-4">
+            <p className="text-sm text-ink/65">
+              Add projects you have worked on. For each project, include the GitHub
+              repository link and an optional deployed link.
+            </p>
+            {fields.map((field, index) => (
+              <div
+                key={field.id}
+                className="border border-emerald/10 bg-soft/40 px-4 py-4"
+              >
+                <div className="mb-3 flex items-center justify-between">
+                  <p className="text-sm font-medium text-ink">
+                    Project {index + 1}
+                  </p>
+                  <button
+                    type="button"
+                    className="inline-flex items-center gap-1 text-sm text-red-700 hover:underline"
+                    onClick={() => remove(index)}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    Remove
+                  </button>
+                </div>
+                <div className="grid gap-3">
+                  <Field
+                    label="GitHub repository link *"
+                    error={errors.projects?.[index]?.githubRepoUrl?.message}
+                  >
+                    <input
+                      className={inputClass}
+                      placeholder="https://github.com/username/project"
+                      {...register(`projects.${index}.githubRepoUrl`)}
+                    />
+                  </Field>
+                  <Field
+                    label="Deployed link (optional)"
+                    error={errors.projects?.[index]?.deployedUrl?.message}
+                  >
+                    <input
+                      className={inputClass}
+                      placeholder="https://"
+                      {...register(`projects.${index}.deployedUrl`)}
+                    />
+                  </Field>
+                </div>
+              </div>
+            ))}
+            {errors.projects && !Array.isArray(errors.projects) ? (
+              <p className="text-xs text-red-700">{errors.projects.message}</p>
+            ) : null}
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => append({ githubRepoUrl: "", deployedUrl: "" })}
             >
-              <textarea rows={3} className={inputClass} {...register("collaborativeExperience")} />
-            </Field>
-            <Field label="Weekly time commitment *" error={errors.timeCommitment?.message}>
-              <select className={inputClass} {...register("timeCommitment")}>
-                <option value="">Select availability</option>
-                {timeOptions.map((option) => (
-                  <option key={option} value={option}>
-                    {option}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <label className="flex items-start gap-3 text-sm text-ink/80">
-              <input
-                type="checkbox"
-                className="mt-1 h-4 w-4 accent-[var(--emerald)]"
-                {...register("willingToParticipate")}
-              />
-              <span>
-                I am willing to participate in learning, development, and
-                collaborative activities. *
-              </span>
-            </label>
-            {errors.willingToParticipate ? (
-              <p className="text-sm text-red-700">
-                {errors.willingToParticipate.message}
-              </p>
-            ) : null}
-            <label className="flex items-start gap-3 text-sm text-ink/80">
-              <input
-                type="checkbox"
-                className="mt-1 h-4 w-4 accent-[var(--emerald)]"
-                {...register("agreeToConduct")}
-              />
-              <span>
-                I agree to ITQAN DEVELOPERS participation and conduct expectations. *
-              </span>
-            </label>
-            {errors.agreeToConduct ? (
-              <p className="text-sm text-red-700">{errors.agreeToConduct.message}</p>
-            ) : null}
+              <Plus className="h-4 w-4" />
+              Add another project
+            </Button>
           </div>
         )}
 
         {step === 4 && (
+          <div className="grid gap-4">
+            <Field
+              label="Tell us about yourself *"
+              error={errors.aboutYourself?.message}
+            >
+              <textarea
+                rows={4}
+                className={inputClass}
+                {...register("aboutYourself")}
+              />
+            </Field>
+            <Field
+              label="Your skills and learning journey *"
+              error={errors.skillsJourney?.message}
+            >
+              <textarea
+                rows={4}
+                className={inputClass}
+                {...register("skillsJourney")}
+              />
+            </Field>
+            <fieldset>
+              <legend className="mb-3 text-sm font-medium text-ink">
+                Have you worked in group projects? *
+              </legend>
+              <div className="flex gap-3">
+                {(["yes", "no"] as const).map((option) => (
+                  <label
+                    key={option}
+                    className={cn(
+                      "cursor-pointer border px-4 py-2 text-sm capitalize",
+                      values.workedInGroupProjects === option
+                        ? "border-emerald bg-emerald/10 text-emerald"
+                        : "border-emerald/15 text-ink/70",
+                    )}
+                  >
+                    <input
+                      type="radio"
+                      value={option}
+                      className="sr-only"
+                      {...register("workedInGroupProjects")}
+                    />
+                    {option}
+                  </label>
+                ))}
+              </div>
+              {errors.workedInGroupProjects ? (
+                <p className="mt-2 text-xs text-red-700">
+                  {errors.workedInGroupProjects.message}
+                </p>
+              ) : null}
+            </fieldset>
+            {values.workedInGroupProjects === "yes" ? (
+              <Field
+                label="Describe your group project experience *"
+                error={errors.groupProjectDetails?.message}
+              >
+                <textarea
+                  rows={4}
+                  className={inputClass}
+                  {...register("groupProjectDetails")}
+                />
+              </Field>
+            ) : null}
+          </div>
+        )}
+
+        {step === 5 && (
           <div className="space-y-3 text-sm text-ink/80">
-            <ReviewRow label="Name" value={values.fullName} />
-            <ReviewRow label="Student ID" value={values.universityId} />
+            <ReviewRow label="Full name" value={values.fullName} />
             <ReviewRow label="Email" value={values.email} />
-            <ReviewRow label="Department / Year" value={`${values.department} · ${values.yearOfStudy}`} />
+            <ReviewRow label="Phone" value={values.phone} />
+            <ReviewRow label="Department" value={values.department} />
+            <ReviewRow label="University ID" value={values.universityId} />
+            <ReviewRow label="GitHub" value={values.githubUrl} />
+            <ReviewRow label="Portfolio" value={values.portfolioUrl || "—"} />
+            <ReviewRow label="LinkedIn" value={values.linkedinUrl} />
             <ReviewRow
-              label="Interests"
-              value={selectedInterests.map(interestTitle).join(", ") || "—"}
+              label="Telegram"
+              value={values.telegramHandle ? `@${values.telegramHandle.replace(/^@/, "")}` : "—"}
             />
-            <ReviewRow label="Experience" value={values.experienceLevel} />
-            <ReviewRow label="Availability" value={values.timeCommitment} />
-            <p className="border border-emerald/10 bg-soft px-4 py-3 text-ink/65">
-              Confirm your details. Applicant information is private and visible
-              only to authorized committee members.
-            </p>
+            <ReviewRow label="Skills" value={skills.join(", ") || "—"} />
+            <ReviewRow label="Time" value={timeLabel} />
+            <ReviewRow
+              label="Projects"
+              value={
+                filledProjects(values.projects)
+                  .map((project) => project.githubRepoUrl)
+                  .join(" · ") || "None listed"
+              }
+            />
+            <ReviewRow label="About yourself" value={values.aboutYourself} />
+            <ReviewRow label="Skills and journey" value={values.skillsJourney} />
+            <ReviewRow
+              label="Group projects"
+              value={
+                values.workedInGroupProjects === "yes"
+                  ? values.groupProjectDetails || "Yes"
+                  : values.workedInGroupProjects === "no"
+                    ? "No"
+                    : "—"
+              }
+            />
+            <div className="pt-2">
+              <button
+                type="button"
+                className="text-sm text-emerald hover:underline"
+                onClick={() => setStep(0)}
+              >
+                Edit previous answers
+              </button>
+            </div>
           </div>
         )}
 
@@ -430,7 +625,12 @@ export function ApplicationWizard() {
           <Button
             type="button"
             variant="outline"
-            onClick={() => setStep((s) => Math.max(0, s - 1))}
+            onClick={() => {
+              if (step === 3 && fields.length === 0) {
+                append({ githubRepoUrl: "", deployedUrl: "" });
+              }
+              setStep((s) => Math.max(0, s - 1));
+            }}
             disabled={step === 0 || isSubmitting}
           >
             <ChevronLeft className="h-4 w-4" />
@@ -486,7 +686,7 @@ function ReviewRow({ label, value }: { label: string; value?: string }) {
   return (
     <div className="flex flex-col gap-1 border-b border-emerald/10 py-2 sm:flex-row sm:justify-between">
       <span className="text-ink/45">{label}</span>
-      <span className="font-medium text-ink sm:max-w-md sm:text-right">
+      <span className="max-w-xl break-words font-medium text-ink sm:text-right">
         {value || "—"}
       </span>
     </div>

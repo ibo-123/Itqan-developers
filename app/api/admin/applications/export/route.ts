@@ -22,7 +22,7 @@ export async function GET(request: NextRequest) {
     const filter: Record<string, unknown> = {};
     if (status) filter.status = status;
 
-    const items = await Application.find(filter).sort({ createdAt: -1 }).lean();
+    const items = await Application.find(filter).sort({ createdAt: 1 }).lean();
 
     const headers = [
       "fullName",
@@ -30,12 +30,14 @@ export async function GET(request: NextRequest) {
       "phone",
       "universityId",
       "department",
-      "yearOfStudy",
-      "preferredPosition",
-      "secondaryPosition",
-      "experienceLevel",
-      "status",
+      "telegramHandle",
+      "githubUrl",
+      "linkedinUrl",
+      "portfolioUrl",
+      "skills",
       "timeCommitment",
+      "workedInGroupProjects",
+      "status",
       "trackingCode",
       "createdAt",
     ];
@@ -46,9 +48,9 @@ export async function GET(request: NextRequest) {
         const record = item as Record<string, unknown>;
         return headers
           .map((key) => {
-            if (key === "preferredPosition") {
+            if (key === "skills") {
               return csvEscape(
-                record.preferredPosition || record.preferredSpecialization || "",
+                Array.isArray(record.skills) ? record.skills.join("; ") : "",
               );
             }
             return csvEscape(record[key]);

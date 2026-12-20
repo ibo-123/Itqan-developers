@@ -15,7 +15,7 @@ type CompareItem = {
   id: string;
   fullName: string;
   department: string;
-  yearOfStudy: string;
+  universityId?: string;
   preferredPosition: string;
   experienceLevel: string;
   timeCommitment: string;
@@ -84,7 +84,10 @@ export default function ComparePage() {
                 />
                 <span className="font-medium text-ink">{app.fullName}</span>
                 <span className="text-ink/50">
-                  {app.preferredPosition || app.preferredSpecialization}
+                  {(app as { skills?: string[] }).skills?.join(", ") ||
+                    app.preferredPosition ||
+                    app.preferredSpecialization ||
+                    "—"}
                 </span>
               </label>
             </li>
@@ -116,8 +119,8 @@ export default function ComparePage() {
             <thead className="bg-soft text-xs uppercase tracking-wide text-ink/50">
               <tr>
                 <th className="px-4 py-3">Applicant</th>
-                <th className="px-4 py-3">Interest</th>
-                <th className="px-4 py-3">Experience</th>
+                <th className="px-4 py-3">Skills</th>
+                <th className="px-4 py-3">Group projects</th>
                 <th className="px-4 py-3">Availability</th>
                 <th className="px-4 py-3">Total score</th>
               </tr>

@@ -20,7 +20,7 @@ export async function GET() {
       accepted,
       rejected,
       activeMembers,
-      byPosition,
+      byDepartment,
     ] = await Promise.all([
       Application.countDocuments(),
       Application.countDocuments({ status: { $in: ["submitted", "pending"] } }),
@@ -36,9 +36,7 @@ export async function GET() {
       Application.aggregate([
         {
           $group: {
-            _id: {
-              $ifNull: ["$preferredPosition", "$preferredSpecialization"],
-            },
+            _id: "$department",
             count: { $sum: 1 },
           },
         },
@@ -57,12 +55,12 @@ export async function GET() {
       accepted,
       rejected,
       activeMembers,
-      bySpecialization: byPosition.map((row) => ({
-        specialization: row._id,
+      byDepartment: byDepartment.map((row) => ({
+        department: row._id || "Unspecified",
         count: row.count,
       })),
-      byPosition: byPosition.map((row) => ({
-        position: row._id,
+      byPosition: byDepartment.map((row) => ({
+        position: row._id || "Unspecified",
         count: row.count,
       })),
       normalizedSample: normalizeStatus("pending"),

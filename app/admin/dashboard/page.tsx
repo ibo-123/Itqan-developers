@@ -69,9 +69,21 @@ export default function DashboardOverviewPage() {
           <section className="border border-emerald/10 bg-white p-5">
             <div className="mb-4 flex items-center justify-between gap-3">
               <h2 className="font-display text-lg font-semibold text-ink">
-                Applications by interest
+                Applications by department
               </h2>
-              <div className="flex gap-3 text-sm">
+              <div className="flex flex-wrap gap-3 text-sm">
+                <Link
+                  href="/admin/dashboard/settings"
+                  className="text-emerald hover:underline"
+                >
+                  Open or close registration
+                </Link>
+                <Link
+                  href="/admin/dashboard/emails"
+                  className="text-emerald hover:underline"
+                >
+                  Send email
+                </Link>
                 <Link
                   href="/admin/dashboard/applications"
                   className="text-emerald hover:underline"

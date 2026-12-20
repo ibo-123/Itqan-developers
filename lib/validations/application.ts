@@ -1,94 +1,142 @@
 import { z } from "zod";
-import { INTERESTS } from "@/lib/constants";
+import { TIME_COMMITMENTS } from "@/lib/constants";
 
-const experienceLevels = [
-  "beginner",
-  "intermediate",
-  "advanced",
-  "expert",
-] as const;
+const timeIds = TIME_COMMITMENTS.map((item) => item.id) as [
+  (typeof TIME_COMMITMENTS)[number]["id"],
+  ...(typeof TIME_COMMITMENTS)[number]["id"][],
+];
 
-const interestIds = INTERESTS.map((item) => item.id) as [string, ...string[]];
+export function normalizeUrl(value: string): string {
+  const trimmed = value.trim();
+  if (!trimmed) return "";
+  return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+}
+
+export function normalizeTelegramHandle(value: string): string {
+  return value.trim().replace(/^@/, "");
+}
+
+function isValidHttpUrl(value: string): boolean {
+  try {
+    const url = new URL(normalizeUrl(value));
+    return url.protocol === "http:" || url.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+function hostMatches(value: string, hostPattern: RegExp): boolean {
+  try {
+    const url = new URL(normalizeUrl(value));
+    return hostPattern.test(url.hostname.replace(/^www\./, ""));
+  } catch {
+    return false;
+  }
+}
+
+function pathParts(value: string): string[] {
+  try {
+    return new URL(normalizeUrl(value)).pathname.split("/").filter(Boolean);
+  } catch {
+    return [];
+  }
+}
 
 const optionalUrl = z
   .string()
   .trim()
   .optional()
   .or(z.literal(""))
-  .refine(
-    (value) => !value || /^https?:\/\//i.test(value),
-    "Enter a valid URL starting with http:// or https://",
-  );
+  .refine((value) => !value || isValidHttpUrl(value), "Enter a valid URL");
 
-export const applicationSchema = z.object({
-  fullName: z
+export const projectEntrySchema = z.object({
+  githubRepoUrl: z
     .string()
     .trim()
-    .min(2, "Full name must be at least 2 characters")
-    .max(100),
-  universityId: z
-    .string()
-    .trim()
-    .min(3, "ASTU student ID is required")
-    .max(50),
-  email: z.string().trim().email("Enter a valid email address").toLowerCase(),
-  phone: z.string().trim().min(9, "Enter a valid phone number").max(20),
-  department: z.string().trim().min(2, "Department is required").max(100),
-  yearOfStudy: z.string().trim().min(1, "Year of study is required").max(30),
-  programmingLanguages: z.string().trim().max(500).optional().or(z.literal("")),
-  frameworks: z.string().trim().max(500).optional().or(z.literal("")),
-  developmentInterestsText: z
-    .string()
-    .trim()
-    .max(500)
-    .optional()
-    .or(z.literal("")),
-  experienceLevel: z.enum(experienceLevels, {
-    message: "Select an experience level",
-  }),
-  previousProjects: z.string().trim().max(2000).optional().or(z.literal("")),
-  githubUrl: optionalUrl,
-  portfolioUrl: optionalUrl,
-  areasOfInterest: z
-    .array(z.string())
-    .min(1, "Select at least one area of interest")
+    .min(1, "Enter a valid GitHub repository link")
     .refine(
-      (values) => values.every((value) => interestIds.includes(value)),
-      "Select valid areas of interest",
+      (value) => hostMatches(value, /(^|\.)github\.com$/i) && pathParts(value).length >= 2,
+      "GitHub repository link should include owner and repository",
     ),
-  whyJoin: z
-    .string()
-    .trim()
-    .min(20, "Please share at least 20 characters")
-    .max(2000),
-  learningGoals: z
-    .string()
-    .trim()
-    .min(10, "Please share what you hope to learn")
-    .max(2000),
-  contribution: z
-    .string()
-    .trim()
-    .min(20, "Please share at least 20 characters")
-    .max(2000),
-  collaborativeExperience: z
-    .string()
-    .trim()
-    .max(2000)
-    .optional()
-    .or(z.literal("")),
-  timeCommitment: z
-    .string()
-    .trim()
-    .min(1, "Select your availability")
-    .max(100),
-  willingToParticipate: z.boolean().refine((v) => v === true, {
-    message: "Agreement to participate in community activities is required",
-  }),
-  agreeToConduct: z.boolean().refine((v) => v === true, {
-    message: "You must agree to participation and conduct expectations",
-  }),
+  deployedUrl: optionalUrl,
 });
+
+export const applicationSchema = z
+  .object({
+    fullName: z
+      .string()
+      .trim()
+      .min(2, "Full name must be at least 2 characters")
+      .max(100),
+    email: z.string().trim().email("Enter a valid email address").toLowerCase(),
+    phone: z.string().trim().min(9, "Enter a valid phone number").max(20),
+    department: z.string().trim().min(2, "Department is required").max(100),
+    universityId: z
+      .string()
+      .trim()
+      .min(3, "University ID is required")
+      .max(50),
+    githubUrl: z
+      .string()
+      .trim()
+      .min(1, "Enter a valid GitHub profile link")
+      .refine(
+        (value) =>
+          hostMatches(value, /(^|\.)github\.com$/i) && pathParts(value).length >= 1,
+        "Enter a valid GitHub profile link",
+      ),
+    portfolioUrl: optionalUrl,
+    linkedinUrl: z
+      .string()
+      .trim()
+      .min(1, "Enter a valid LinkedIn profile link")
+      .refine(
+        (value) => hostMatches(value, /(^|\.)linkedin\.com$/i),
+        "Enter a valid LinkedIn profile link",
+      ),
+    telegramHandle: z
+      .string()
+      .trim()
+      .min(1, "Telegram handle is required")
+      .refine(
+        (value) => /^[A-Za-z0-9_]{5,32}$/.test(normalizeTelegramHandle(value)),
+        "Enter a valid Telegram username",
+      ),
+    skills: z
+      .array(z.string().trim().min(1).max(40))
+      .min(1, "Add at least one skill")
+      .max(20, "You can add up to 20 skills"),
+    timeCommitment: z.enum(timeIds, {
+      message: "Select how many hours you can spend",
+    }),
+    projects: z.array(projectEntrySchema).max(10, "You can add up to 10 projects"),
+    aboutYourself: z
+      .string()
+      .trim()
+      .min(20, "Tell us about yourself in at least 20 characters")
+      .max(2000),
+    skillsJourney: z
+      .string()
+      .trim()
+      .min(20, "Describe your skills or journey in at least 20 characters")
+      .max(2000),
+    workedInGroupProjects: z.enum(["yes", "no"], {
+      message: "Select whether you have worked in group projects",
+    }),
+    groupProjectDetails: z.string().trim().max(2000).optional().or(z.literal("")),
+  })
+  .superRefine((data, ctx) => {
+    if (
+      data.workedInGroupProjects === "yes" &&
+      (!data.groupProjectDetails || data.groupProjectDetails.length < 10)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["groupProjectDetails"],
+        message: "Describe your group project experience",
+      });
+    }
+  });
 
 export type ApplicationInput = z.infer<typeof applicationSchema>;
 
@@ -115,16 +163,6 @@ export const ACTIVE_STATUSES = [
   "accepted",
   "rejected",
 ] as const;
-
-export const experienceLevelLabels: Record<
-  (typeof experienceLevels)[number],
-  string
-> = {
-  beginner: "Beginner",
-  intermediate: "Intermediate",
-  advanced: "Advanced",
-  expert: "Expert",
-};
 
 export const TRACK_APPLICATION_SCHEMA = z.object({
   email: z.string().trim().email().toLowerCase(),

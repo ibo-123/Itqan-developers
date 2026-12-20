@@ -8,9 +8,9 @@ type TrackedApplication = {
   fullName: string;
   email: string;
   department: string;
-  yearOfStudy: string;
-  preferredPosition: string;
-  secondaryPosition: string;
+  universityId?: string;
+  skills?: string;
+  timeCommitment?: string;
   status: string;
   statusLabel: string;
   submittedAt: string;
@@ -106,11 +106,10 @@ export function StatusTracker() {
           </h2>
           <dl className="mt-5 space-y-3 text-sm">
             <Row label="Applicant" value={application.fullName} />
-            <Row label="Areas of interest" value={application.preferredPosition} />
-            <Row
-              label="Department"
-              value={`${application.department} · ${application.yearOfStudy}`}
-            />
+            <Row label="Department" value={application.department} />
+            <Row label="University ID" value={application.universityId || "—"} />
+            <Row label="Skills" value={application.skills || "—"} />
+            <Row label="Time" value={application.timeCommitment || "—"} />
             <Row
               label="Submitted"
               value={new Date(application.submittedAt).toLocaleString()}

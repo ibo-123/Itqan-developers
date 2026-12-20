@@ -3,68 +3,102 @@
 import { FormEvent, useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
 
+function toLocalInput(value?: string | Date | null) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
 export default function SettingsPage() {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [isOpen, setIsOpen] = useState(true);
   const [announcement, setAnnouncement] = useState("");
+  const [closeMessage, setCloseMessage] = useState("");
   const [deadline, setDeadline] = useState("");
   const [opensAt, setOpensAt] = useState("");
-  const [maxSelected, setMaxSelected] = useState(7);
   const [stages, setStages] = useState("");
+  const [liveOpen, setLiveOpen] = useState(false);
+  const [liveReason, setLiveReason] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+
+  async function load() {
+    const res = await fetch("/api/admin/recruitment");
+    const data = await res.json();
+    if (!data.settings) return;
+    setLoaded(true);
+    setTitle(data.settings.title || "");
+    setDescription(data.settings.description || "");
+    setIsOpen(Boolean(data.settings.isOpen));
+    setAnnouncement(data.settings.announcement || "");
+    setCloseMessage(data.settings.closeMessage || "");
+    setStages((data.settings.stages || []).join("\n"));
+    setDeadline(toLocalInput(data.settings.deadline));
+    setOpensAt(toLocalInput(data.settings.opensAt));
+    setLiveOpen(Boolean(data.acceptance?.allowed));
+    setLiveReason(data.acceptance?.reason || null);
+  }
 
   useEffect(() => {
-    fetch("/api/admin/recruitment")
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.settings) {
-          setTitle(data.settings.title || "");
-          setDescription(data.settings.description || "");
-          setIsOpen(Boolean(data.settings.isOpen));
-          setAnnouncement(data.settings.announcement || "");
-          setMaxSelected(data.settings.maxSelectedApplicants || 7);
-          setStages((data.settings.stages || []).join("\n"));
-          setDeadline(
-            data.settings.deadline
-              ? new Date(data.settings.deadline).toISOString().slice(0, 16)
-              : "",
-          );
-          setOpensAt(
-            data.settings.opensAt
-              ? new Date(data.settings.opensAt).toISOString().slice(0, 16)
-              : "",
-          );
-        }
-      });
+    void load();
   }, []);
 
-  async function onSave(event: FormEvent) {
-    event.preventDefault();
+  async function save(payload: Record<string, unknown>) {
+    setSaving(true);
     setMessage(null);
+    setError(null);
     const res = await fetch("/api/admin/recruitment", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        title,
-        description,
-        isOpen,
-        announcement,
-        maxSelectedApplicants: maxSelected,
-        stages: stages
-          .split("\n")
-          .map((s) => s.trim())
-          .filter(Boolean),
-        opensAt: opensAt ? new Date(opensAt).toISOString() : null,
-        deadline: deadline ? new Date(deadline).toISOString() : null,
-      }),
+      body: JSON.stringify(payload),
     });
     const data = await res.json();
+    setSaving(false);
     if (!res.ok) {
-      setMessage(data.error || "Save failed");
-      return;
+      setError(data.error || "Save failed");
+      return false;
     }
     setMessage("Recruitment settings updated.");
+    await load();
+    return true;
+  }
+
+  async function onSave(event: FormEvent) {
+    event.preventDefault();
+    await save({
+      title,
+      description,
+      isOpen,
+      announcement,
+      closeMessage,
+      stages: stages
+        .split("\n")
+        .map((s) => s.trim())
+        .filter(Boolean),
+      opensAt: opensAt ? new Date(opensAt).toISOString() : null,
+      deadline: deadline ? new Date(deadline).toISOString() : null,
+    });
+  }
+
+  async function openRegistration() {
+    await save({
+      isOpen: true,
+      opensAt: opensAt ? new Date(opensAt).toISOString() : null,
+      deadline: deadline ? new Date(deadline).toISOString() : null,
+      closeMessage,
+    });
+  }
+
+  async function closeRegistration() {
+    await save({
+      isOpen: false,
+      closeMessage,
+    });
   }
 
   return (
@@ -74,10 +108,53 @@ export default function SettingsPage() {
           Recruitment settings
         </h1>
         <p className="mt-1 text-sm text-ink/60">
-          Configure title, deadline, capacity, and public announcement without
-          code changes.
+          Open registration, set an automatic close time, or close it with a
+          custom message.
         </p>
       </div>
+
+      <section className="max-w-2xl border border-emerald/10 bg-white p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-gold-deep">
+              Live status
+            </p>
+            <p className="mt-1 font-display text-2xl font-semibold text-ink">
+              {liveOpen ? "Registration is open" : "Registration is closed"}
+            </p>
+            {liveReason ? (
+              <p className="mt-2 text-sm text-ink/60">{liveReason}</p>
+            ) : null}
+            {deadline ? (
+              <p className="mt-2 text-sm text-ink/55">
+                Auto-close: {new Date(deadline).toLocaleString()}
+              </p>
+            ) : (
+              <p className="mt-2 text-sm text-ink/55">
+                No automatic close time is set.
+              </p>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={saving || !loaded}
+              onClick={() => void openRegistration()}
+            >
+              Open registration
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={saving || !loaded}
+              onClick={() => void closeRegistration()}
+            >
+              Close registration
+            </Button>
+          </div>
+        </div>
+      </section>
 
       <form
         onSubmit={onSave}
@@ -100,18 +177,11 @@ export default function SettingsPage() {
             className="w-full rounded-sm border border-emerald/15 px-3 py-2"
           />
         </label>
-        <label className="flex items-center gap-3 text-sm text-ink">
-          <input
-            type="checkbox"
-            checked={isOpen}
-            onChange={(e) => setIsOpen(e.target.checked)}
-            className="h-4 w-4 accent-[var(--emerald)]"
-          />
-          Applications are open
-        </label>
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="block text-sm">
-            <span className="mb-1.5 block font-medium text-ink">Opens at</span>
+            <span className="mb-1.5 block font-medium text-ink">
+              Opens at (optional)
+            </span>
             <input
               type="datetime-local"
               value={opensAt}
@@ -120,7 +190,9 @@ export default function SettingsPage() {
             />
           </label>
           <label className="block text-sm">
-            <span className="mb-1.5 block font-medium text-ink">Deadline</span>
+            <span className="mb-1.5 block font-medium text-ink">
+              Auto-close at
+            </span>
             <input
               type="datetime-local"
               value={deadline}
@@ -129,21 +201,25 @@ export default function SettingsPage() {
             />
           </label>
         </div>
+        <p className="text-xs text-ink/50">
+          When the auto-close time is reached, new applications are blocked on
+          the server even if the form is still visible.
+        </p>
         <label className="block text-sm">
           <span className="mb-1.5 block font-medium text-ink">
-            Max selected applicants
+            Custom close message
           </span>
-          <input
-            type="number"
-            min={1}
-            max={50}
-            value={maxSelected}
-            onChange={(e) => setMaxSelected(Number(e.target.value))}
+          <textarea
+            value={closeMessage}
+            onChange={(e) => setCloseMessage(e.target.value)}
+            rows={3}
             className="w-full rounded-sm border border-emerald/15 px-3 py-2"
           />
         </label>
         <label className="block text-sm">
-          <span className="mb-1.5 block font-medium text-ink">Announcement</span>
+          <span className="mb-1.5 block font-medium text-ink">
+            Open announcement
+          </span>
           <textarea
             value={announcement}
             onChange={(e) => setAnnouncement(e.target.value)}
@@ -162,12 +238,13 @@ export default function SettingsPage() {
             className="w-full rounded-sm border border-emerald/15 px-3 py-2"
           />
         </label>
-        <Button type="submit" variant="secondary">
+        <Button type="submit" variant="secondary" disabled={saving || !loaded}>
           Save settings
         </Button>
       </form>
 
       {message ? <p className="text-sm text-emerald">{message}</p> : null}
+      {error ? <p className="text-sm text-red-700">{error}</p> : null}
     </div>
   );
 }

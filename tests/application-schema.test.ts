@@ -7,15 +7,22 @@ const base = {
   email: "test@astu.edu.et",
   phone: "0912345678",
   department: "Computer Science",
-  yearOfStudy: "3rd Year",
-  areasOfInterest: ["frontend", "backend"],
-  experienceLevel: "intermediate" as const,
-  whyJoin: "I want to grow with a serious development community and contribute.",
-  learningGoals: "I want to strengthen full-stack skills through collaboration.",
-  contribution: "I can contribute frontend skills and reliable collaboration.",
-  timeCommitment: "4–6 hours / week",
-  willingToParticipate: true,
-  agreeToConduct: true,
+  githubUrl: "https://github.com/testuser",
+  portfolioUrl: "",
+  linkedinUrl: "https://linkedin.com/in/testuser",
+  telegramHandle: "@testuser",
+  skills: ["JavaScript", "Python"],
+  timeCommitment: "3-4" as const,
+  projects: [
+    {
+      githubRepoUrl: "https://github.com/testuser/demo",
+      deployedUrl: "",
+    },
+  ],
+  aboutYourself: "I am a student who enjoys building useful software with others.",
+  skillsJourney: "I have been learning web development through practice and small projects.",
+  workedInGroupProjects: "no" as const,
+  groupProjectDetails: "",
 };
 
 assert.doesNotThrow(() => applicationSchema.parse(base));
@@ -23,14 +30,24 @@ assert.doesNotThrow(() => applicationSchema.parse(base));
 assert.throws(() =>
   applicationSchema.parse({
     ...base,
-    areasOfInterest: [],
+    skills: [],
   }),
 );
 
 assert.throws(() =>
   applicationSchema.parse({
     ...base,
-    agreeToConduct: false,
+    workedInGroupProjects: "yes",
+    groupProjectDetails: "",
+  }),
+);
+
+assert.doesNotThrow(() =>
+  applicationSchema.parse({
+    ...base,
+    githubUrl: "github.com/testuser",
+    telegramHandle: "testuser",
+    projects: [],
   }),
 );
 

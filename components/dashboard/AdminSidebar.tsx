@@ -11,6 +11,7 @@ import {
   Tags,
   Users,
   FileText,
+  Mail,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { SITE } from "@/lib/constants";
@@ -28,6 +29,7 @@ const LINKS = [
     label: "Compare",
     icon: Tags,
   },
+  { href: "/admin/dashboard/emails", label: "Emails", icon: Mail },
   { href: "/admin/dashboard/members", label: "Members", icon: Users },
   {
     href: "/admin/dashboard/specializations",

@@ -11,11 +11,10 @@ type ApplicationRow = {
   fullName: string;
   email: string;
   department: string;
-  yearOfStudy: string;
-  preferredPosition?: string;
-  preferredSpecialization?: string;
+  universityId?: string;
+  skills?: string[];
   status: string;
-  experienceLevel: string;
+  timeCommitment?: string;
   createdAt: string;
 };
 
@@ -25,6 +24,7 @@ export default function ApplicationsPage() {
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("");
   const [department, setDepartment] = useState("");
+  const [selected, setSelected] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -33,7 +33,7 @@ export default function ApplicationsPage() {
     if (q) params.set("q", q);
     if (status) params.set("status", status);
     if (department) params.set("department", department);
-    params.set("limit", "50");
+    params.set("limit", "100");
     return params.toString();
   }, [q, status, department]);
 
@@ -51,6 +51,18 @@ export default function ApplicationsPage() {
       .finally(() => setLoading(false));
   }, [query]);
 
+  function toggle(id: string) {
+    setSelected((prev) =>
+      prev.includes(id) ? prev.filter((value) => value !== id) : [...prev, id],
+    );
+  }
+
+  function toggleAll() {
+    setSelected((prev) =>
+      prev.length === items.length ? [] : items.map((item) => item._id),
+    );
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -58,14 +70,29 @@ export default function ApplicationsPage() {
           <h1 className="font-display text-3xl font-semibold text-ink">
             Applications
           </h1>
-          <p className="mt-1 text-sm text-ink/60">{total} total records</p>
+          <p className="mt-1 text-sm text-ink/60">
+            {total} applicants in submission order
+          </p>
         </div>
-        <a
-          href={`/api/admin/applications/export${status ? `?status=${status}` : ""}`}
-          className="inline-flex items-center justify-center rounded-md bg-emerald px-4 py-2 text-sm font-medium text-white"
-        >
-          Export CSV
-        </a>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            href={
+              selected.length
+                ? `/admin/dashboard/emails?ids=${selected.join(",")}`
+                : "/admin/dashboard/emails"
+            }
+            variant="secondary"
+            size="sm"
+          >
+            Email {selected.length ? `(${selected.length})` : "applicants"}
+          </Button>
+          <a
+            href={`/api/admin/applications/export${status ? `?status=${status}` : ""}`}
+            className="inline-flex items-center justify-center rounded-md bg-emerald px-4 py-2 text-sm font-medium text-white"
+          >
+            Export CSV
+          </a>
+        </div>
       </div>
 
       <div className="grid gap-3 border border-emerald/10 bg-white p-4 sm:grid-cols-3">
@@ -112,28 +139,50 @@ export default function ApplicationsPage() {
           <table className="min-w-full text-left text-sm">
             <thead className="border-b border-emerald/10 bg-soft text-xs uppercase tracking-wide text-ink/50">
               <tr>
+                <th className="px-4 py-3">
+                  <input
+                    type="checkbox"
+                    checked={selected.length === items.length && items.length > 0}
+                    onChange={toggleAll}
+                    aria-label="Select all applicants"
+                  />
+                </th>
+                <th className="px-4 py-3">#</th>
                 <th className="px-4 py-3">Applicant</th>
+                <th className="px-4 py-3">Submitted</th>
                 <th className="px-4 py-3">Department</th>
-                <th className="px-4 py-3">Specialization</th>
+                <th className="px-4 py-3">Skills</th>
                 <th className="px-4 py-3">Status</th>
                 <th className="px-4 py-3" />
               </tr>
             </thead>
             <tbody>
-              {items.map((item) => (
+              {items.map((item, index) => (
                 <tr key={item._id} className="border-b border-emerald/5">
+                  <td className="px-4 py-3">
+                    <input
+                      type="checkbox"
+                      checked={selected.includes(item._id)}
+                      onChange={() => toggle(item._id)}
+                      aria-label={`Select ${item.fullName}`}
+                    />
+                  </td>
+                  <td className="px-4 py-3 text-ink/50">{index + 1}</td>
                   <td className="px-4 py-3">
                     <p className="font-medium text-ink">{item.fullName}</p>
                     <p className="text-xs text-ink/50">{item.email}</p>
                   </td>
                   <td className="px-4 py-3 text-ink/70">
+                    {new Date(item.createdAt).toLocaleString()}
+                  </td>
+                  <td className="px-4 py-3 text-ink/70">
                     {item.department}
                     <span className="block text-xs text-ink/45">
-                      {item.yearOfStudy}
+                      {item.universityId || "—"}
                     </span>
                   </td>
                   <td className="px-4 py-3 text-ink/70">
-                    {item.preferredPosition || item.preferredSpecialization}
+                    {(item.skills || []).join(", ") || "—"}
                   </td>
                   <td className="px-4 py-3">
                     <span className="rounded bg-soft px-2 py-1 text-xs text-emerald">
@@ -141,12 +190,20 @@ export default function ApplicationsPage() {
                     </span>
                   </td>
                   <td className="px-4 py-3 text-right">
-                    <Link
-                      href={`/admin/dashboard/applications/${item._id}`}
-                      className="text-sm text-emerald hover:underline"
-                    >
-                      View
-                    </Link>
+                    <div className="flex justify-end gap-3">
+                      <Link
+                        href={`/admin/dashboard/emails?ids=${item._id}`}
+                        className="text-sm text-emerald hover:underline"
+                      >
+                        Email
+                      </Link>
+                      <Link
+                        href={`/admin/dashboard/applications/${item._id}`}
+                        className="text-sm text-emerald hover:underline"
+                      >
+                        View
+                      </Link>
+                    </div>
                   </td>
                 </tr>
               ))}

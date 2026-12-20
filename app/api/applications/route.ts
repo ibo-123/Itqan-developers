@@ -1,6 +1,10 @@
 import { NextRequest } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
-import { applicationSchema } from "@/lib/validations/application";
+import {
+  applicationSchema,
+  normalizeTelegramHandle,
+  normalizeUrl,
+} from "@/lib/validations/application";
 import { sanitizeObject } from "@/lib/sanitize";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { handleApiError, jsonError, jsonOk } from "@/lib/api";
@@ -12,7 +16,6 @@ import {
   normalizeStatus,
 } from "@/lib/recruitment";
 import { queueNotification } from "@/lib/notifications";
-import { INTERESTS } from "@/lib/constants";
 
 export async function POST(request: NextRequest) {
   try {
@@ -32,26 +35,14 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const parsed = applicationSchema.parse({
       ...body,
-      areasOfInterest:
-        body.areasOfInterest ||
-        [
-          body.preferredPosition || body.preferredSpecialization,
-          ...(body.additionalSpecializations || []),
-        ].filter(Boolean),
-      willingToParticipate:
-        body.willingToParticipate ??
-        body.willingToParticipateAllPhases ??
-        body.willingToCollaborate ??
-        false,
-      agreeToConduct: body.agreeToConduct ?? false,
-      learningGoals: body.learningGoals || body.whyAstuMsj || "",
+      projects: Array.isArray(body.projects)
+        ? body.projects.filter(
+            (project: { githubRepoUrl?: string; deployedUrl?: string }) =>
+              project?.githubRepoUrl?.trim() || project?.deployedUrl?.trim(),
+          )
+        : [],
     });
-    const data = sanitizeObject(parsed);
-
-    const validIds = new Set<string>(INTERESTS.map((item) => item.id));
-    if (!data.areasOfInterest.every((id) => validIds.has(id))) {
-      return jsonError("Invalid area of interest selected.", 400);
-    }
+    const data = sanitizeObject(parsed as unknown as Record<string, unknown>) as typeof parsed;
 
     const existing = await Application.findOne({ email: data.email });
     if (existing) {
@@ -59,7 +50,6 @@ export async function POST(request: NextRequest) {
     }
 
     const trackingCode = generateTrackingCode();
-    const primaryInterest = data.areasOfInterest[0] || "";
 
     const application = await Application.create({
       fullName: data.fullName,
@@ -67,27 +57,21 @@ export async function POST(request: NextRequest) {
       email: data.email,
       phone: data.phone,
       department: data.department,
-      yearOfStudy: data.yearOfStudy,
-      areasOfInterest: data.areasOfInterest,
-      preferredPosition: primaryInterest,
-      preferredSpecialization: primaryInterest,
-      additionalSpecializations: data.areasOfInterest.slice(1),
-      programmingLanguages: data.programmingLanguages || "",
-      frameworks: data.frameworks || "",
-      developmentInterestsText: data.developmentInterestsText || "",
-      experienceLevel: data.experienceLevel,
-      previousProjects: data.previousProjects || "",
-      githubUrl: data.githubUrl || "",
-      portfolioUrl: data.portfolioUrl || "",
-      whyJoin: data.whyJoin,
-      learningGoals: data.learningGoals,
-      contribution: data.contribution,
-      collaborativeExperience: data.collaborativeExperience || "",
+      githubUrl: normalizeUrl(data.githubUrl),
+      portfolioUrl: data.portfolioUrl ? normalizeUrl(data.portfolioUrl) : "",
+      linkedinUrl: normalizeUrl(data.linkedinUrl),
+      telegramHandle: normalizeTelegramHandle(data.telegramHandle),
+      skills: data.skills,
       timeCommitment: data.timeCommitment,
-      willingToParticipate: data.willingToParticipate,
-      willingToParticipateAllPhases: data.willingToParticipate,
-      willingToCollaborate: data.willingToParticipate,
-      agreeToConduct: data.agreeToConduct,
+      projects: data.projects.map((project) => ({
+        githubRepoUrl: normalizeUrl(project.githubRepoUrl),
+        deployedUrl: project.deployedUrl ? normalizeUrl(project.deployedUrl) : "",
+      })),
+      aboutYourself: data.aboutYourself,
+      skillsJourney: data.skillsJourney,
+      workedInGroupProjects: data.workedInGroupProjects,
+      groupProjectDetails:
+        data.workedInGroupProjects === "yes" ? data.groupProjectDetails || "" : "",
       status: "submitted",
       trackingCode,
       statusHistory: [
@@ -140,12 +124,7 @@ export async function GET(request: NextRequest) {
     const q = searchParams.get("q")?.trim() || "";
     const status = searchParams.get("status") || "";
     const department = searchParams.get("department") || "";
-    const year = searchParams.get("year") || "";
-    const interest =
-      searchParams.get("interest") ||
-      searchParams.get("specialization") ||
-      searchParams.get("position") ||
-      "";
+    const skill = searchParams.get("skill") || "";
     const page = Math.max(1, Number(searchParams.get("page") || 1));
     const limit = Math.min(
       100,
@@ -164,30 +143,18 @@ export async function GET(request: NextRequest) {
       }
     }
     if (department) filter.department = department;
-    if (year) filter.yearOfStudy = year;
-    if (interest) {
-      filter.$or = [
-        { areasOfInterest: interest },
-        { preferredPosition: interest },
-        { preferredSpecialization: interest },
-      ];
-    }
+    if (skill) filter.skills = { $regex: skill, $options: "i" };
     if (q) {
-      filter.$and = [
-        ...((filter.$and as object[] | undefined) || []),
-        {
-          $or: [
-            { fullName: { $regex: q, $options: "i" } },
-            { email: { $regex: q, $options: "i" } },
-            { universityId: { $regex: q, $options: "i" } },
-          ],
-        },
+      filter.$or = [
+        { fullName: { $regex: q, $options: "i" } },
+        { email: { $regex: q, $options: "i" } },
+        { universityId: { $regex: q, $options: "i" } },
       ];
     }
 
     const [items, total] = await Promise.all([
       Application.find(filter)
-        .sort({ createdAt: -1 })
+        .sort({ createdAt: 1 })
         .skip((page - 1) * limit)
         .limit(limit)
         .lean(),

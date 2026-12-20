@@ -13,7 +13,7 @@ ASTU_MSJ is one project initiative under the organization — not the purpose of
 - MongoDB + Mongoose
 - React Hook Form + Zod
 - Jose JWT admin sessions + bcryptjs
-- Optional email via Resend
+- Email via Gmail API (Google Cloud Console OAuth)
 - Optional Telegram contact via `NEXT_PUBLIC_TELEGRAM_URL`
 
 ## Getting started
@@ -39,7 +39,10 @@ Open [http://localhost:3000](http://localhost:3000).
 | `MONGODB_URI` | Database connection |
 | `AUTH_SECRET` | Admin JWT secret |
 | `NEXT_PUBLIC_TELEGRAM_URL` | Official Telegram support URL |
-| `RESEND_API_KEY` | Optional email delivery |
+| `GOOGLE_CLIENT_ID` | Google Cloud Console OAuth client ID |
+| `GOOGLE_CLIENT_SECRET` | Google Cloud Console OAuth client secret |
+| `GOOGLE_REFRESH_TOKEN` | Optional Gmail refresh token if not connected in admin |
+| `RESEND_API_KEY` | Optional fallback email delivery |
 
 ## Scripts
 
