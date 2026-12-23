@@ -2,9 +2,7 @@
 
 **إتقان** — Code with Purpose. Build with Mastery.
 
-Recruitment and community management platform for **ITQAN DEVELOPERS**, a technology community at Adama Science and Technology University (ASTU).
-
-ASTU_MSJ is one project initiative under the organization — not the purpose of recruitment.
+First-selection recruitment platform for **ITQAN DEVELOPERS**, an Islamic-inspired development community at Adama Science and Technology University (ASTU), organized by ASTU_MSJ.
 
 ## Stack
 
@@ -13,8 +11,7 @@ ASTU_MSJ is one project initiative under the organization — not the purpose of
 - MongoDB + Mongoose
 - React Hook Form + Zod
 - Jose JWT admin sessions + bcryptjs
-- Email via Gmail API (Google Cloud Console OAuth)
-- Optional Telegram contact via `NEXT_PUBLIC_TELEGRAM_URL`
+- Public contact via email and Telegram
 
 ## Getting started
 
@@ -25,12 +22,7 @@ npm run seed
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
-
-### Default admin
-
-- Email: `admin@itqan.local`
-- Password: `ItqanAdmin2026!`
+Open [http://localhost:3000](http://localhost:3000). Admin access is available at `/admin/login`.
 
 ## Key env vars
 
@@ -38,11 +30,10 @@ Open [http://localhost:3000](http://localhost:3000).
 |----------|---------|
 | `MONGODB_URI` | Database connection |
 | `AUTH_SECRET` | Admin JWT secret |
-| `NEXT_PUBLIC_TELEGRAM_URL` | Official Telegram support URL |
-| `GOOGLE_CLIENT_ID` | Google Cloud Console OAuth client ID |
-| `GOOGLE_CLIENT_SECRET` | Google Cloud Console OAuth client secret |
-| `GOOGLE_REFRESH_TOKEN` | Optional Gmail refresh token if not connected in admin |
-| `RESEND_API_KEY` | Optional fallback email delivery |
+| `CONTACT_EMAIL` / `NEXT_PUBLIC_CONTACT_EMAIL` | Public contact email |
+| `NEXT_PUBLIC_TELEGRAM_URL` | Official Telegram bot URL |
+| `SEED_ADMIN_EMAIL` | Seeded admin email |
+| `SEED_ADMIN_PASSWORD` | Seeded admin password |
 
 ## Scripts
 
@@ -50,7 +41,8 @@ Open [http://localhost:3000](http://localhost:3000).
 |---------|-------------|
 | `npm run dev` | Development server |
 | `npm run build` | Production build |
-| `npm run seed` | Seed admin, interests, settings, example project |
+| `npm run start` | Production server |
+| `npm run seed` | Seed admin and recruitment settings |
 | `npm run test:unit` | Schema unit checks |
 
 ## License

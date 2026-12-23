@@ -6,13 +6,13 @@ const RecruitmentSettingsSchema = new Schema(
     title: {
       type: String,
       trim: true,
-      default: "ITQAN DEVELOPERS Community Recruitment",
+      default: "ITQAN DEVELOPERS First Selection",
     },
     description: {
       type: String,
       trim: true,
       default:
-        "ITQAN DEVELOPERS is recruiting motivated ASTU students to join a technology community focused on learning, collaboration, and building meaningful digital solutions.",
+        "ITQAN DEVELOPERS is collecting first-selection applications from Muslim ASTU students with development knowledge and project experience.",
     },
     isOpen: { type: Boolean, default: true },
     opensAt: { type: Date, default: null },
@@ -28,30 +28,19 @@ const RecruitmentSettingsSchema = new Schema(
       type: String,
       trim: true,
       default:
-        "Applications are open to join ITQAN DEVELOPERS. Beginners are welcome.",
+        "First-selection applications are open for Muslim ASTU students with development knowledge and project-building experience.",
     },
     stages: {
       type: [String],
       default: [
-        "Application and Registration",
-        "Application Review",
-        "Practical Assessment (if applicable)",
-        "Interview",
-        "Final Selection",
-        "Orientation and Team Onboarding",
+        "Application submitted",
+        "Committee review",
+        "First selection result",
       ],
     },
     statuses: {
       type: [String],
-      default: [
-        "submitted",
-        "under_review",
-        "practical_assessment",
-        "interview",
-        "shortlisted",
-        "accepted",
-        "rejected",
-      ],
+      default: ["submitted", "under_review", "accepted", "rejected"],
     },
   },
   { timestamps: true },
