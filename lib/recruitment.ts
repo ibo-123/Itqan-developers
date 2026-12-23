@@ -1,7 +1,10 @@
+import { randomBytes } from "crypto";
 import { RecruitmentSettings } from "@/models/RecruitmentSettings";
 
 const DEFAULT_CLOSE_MESSAGE =
   "Applications are currently closed. Follow ITQAN DEVELOPERS for the next recruitment update.";
+
+const TRACKING_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
 export type RecruitmentGate = {
   allowed: boolean;
@@ -79,12 +82,32 @@ export async function assertRecruitmentOpen(): Promise<RecruitmentGate> {
 }
 
 export function generateTrackingCode(): string {
-  const part = () => Math.random().toString(36).slice(2, 8).toUpperCase();
-  return `ITQ-${part()}-${part()}`;
+  const bytes = randomBytes(12);
+  let token = "";
+  for (const byte of bytes) {
+    token += TRACKING_ALPHABET[byte % TRACKING_ALPHABET.length];
+  }
+  return `ITQ-${token.slice(0, 6)}-${token.slice(6)}`;
 }
 
 export function normalizeStatus(status: string): string {
   if (status === "pending") return "submitted";
-  if (status === "assessment") return "practical_assessment";
   return status;
+}
+
+export function isDuplicateKeyError(error: unknown): boolean {
+  return Boolean(
+    error &&
+      typeof error === "object" &&
+      "code" in error &&
+      (error as { code?: number }).code === 11000,
+  );
+}
+
+export function duplicateKeyFields(error: unknown): string[] {
+  if (!isDuplicateKeyError(error) || typeof error !== "object" || !error) {
+    return [];
+  }
+  const keyPattern = (error as { keyPattern?: Record<string, unknown> }).keyPattern;
+  return keyPattern ? Object.keys(keyPattern) : [];
 }

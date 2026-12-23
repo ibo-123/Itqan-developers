@@ -12,17 +12,80 @@ import { Application } from "@/models/Application";
 import { requireSession } from "@/lib/auth";
 import {
   assertRecruitmentOpen,
+  duplicateKeyFields,
   generateTrackingCode,
+  isDuplicateKeyError,
   normalizeStatus,
 } from "@/lib/recruitment";
-import { queueNotification } from "@/lib/notifications";
+
+async function createApplication(
+  data: ReturnType<typeof applicationSchema.parse>,
+) {
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    try {
+      return await Application.create({
+        fullName: data.fullName,
+        gender: data.gender,
+        universityId: data.universityId,
+        email: data.email,
+        phone: data.phone,
+        department: data.department,
+        githubUrl: normalizeUrl(data.githubUrl),
+        portfolioUrl: data.portfolioUrl ? normalizeUrl(data.portfolioUrl) : "",
+        linkedinUrl: normalizeUrl(data.linkedinUrl),
+        telegramHandle: normalizeTelegramHandle(data.telegramHandle),
+        skills: data.skills,
+        timeCommitment: data.timeCommitment,
+        projects: data.projects.map((project) => ({
+          githubRepoUrl: normalizeUrl(project.githubRepoUrl),
+          deployedUrl: project.deployedUrl ? normalizeUrl(project.deployedUrl) : "",
+        })),
+        aboutYourself: data.aboutYourself,
+        skillsJourney: data.skillsJourney,
+        workedInGroupProjects: data.workedInGroupProjects,
+        groupProjectDetails:
+          data.workedInGroupProjects === "yes" ? data.groupProjectDetails || "" : "",
+        status: "submitted",
+        trackingCode: generateTrackingCode(),
+        statusHistory: [
+          {
+            status: "submitted",
+            note: "Application submitted by applicant",
+            changedByName: "Applicant",
+            createdAt: new Date(),
+          },
+        ],
+      });
+    } catch (error) {
+      if (!isDuplicateKeyError(error)) throw error;
+      const fields = duplicateKeyFields(error);
+      if (fields.includes("trackingCode") && attempt < 4) {
+        continue;
+      }
+      if (fields.includes("email")) {
+        throw Object.assign(new Error("An application with this email already exists."), {
+          status: 409,
+        });
+      }
+      if (fields.includes("universityId")) {
+        throw Object.assign(
+          new Error("An application with this university ID already exists."),
+          { status: 409 },
+        );
+      }
+      throw error;
+    }
+  }
+
+  throw new Error("Unable to allocate a tracking code. Please try again.");
+}
 
 export async function POST(request: NextRequest) {
   try {
     const ip = clientIp(request);
-    const limited = rateLimit(`apply:${ip}`, 5, 60_000);
-    if (!limited.ok) {
-      return jsonError("Too many applications. Please try again later.", 429);
+    const ipLimit = rateLimit(`apply-ip:${ip}`, 120, 10 * 60_000);
+    if (!ipLimit.ok) {
+      return jsonError("Too many applications from this network. Please try again later.", 429);
     }
 
     await connectToDatabase();
@@ -44,73 +107,29 @@ export async function POST(request: NextRequest) {
     });
     const data = sanitizeObject(parsed as unknown as Record<string, unknown>) as typeof parsed;
 
-    const existing = await Application.findOne({ email: data.email });
-    if (existing) {
-      return jsonError("An application with this email already exists.", 409);
+    const emailLimit = rateLimit(`apply-email:${data.email}`, 4, 15 * 60_000);
+    if (!emailLimit.ok) {
+      return jsonError("Too many attempts for this email. Please try again later.", 429);
     }
 
-    const trackingCode = generateTrackingCode();
-
-    const application = await Application.create({
-      fullName: data.fullName,
-      universityId: data.universityId,
-      email: data.email,
-      phone: data.phone,
-      department: data.department,
-      githubUrl: normalizeUrl(data.githubUrl),
-      portfolioUrl: data.portfolioUrl ? normalizeUrl(data.portfolioUrl) : "",
-      linkedinUrl: normalizeUrl(data.linkedinUrl),
-      telegramHandle: normalizeTelegramHandle(data.telegramHandle),
-      skills: data.skills,
-      timeCommitment: data.timeCommitment,
-      projects: data.projects.map((project) => ({
-        githubRepoUrl: normalizeUrl(project.githubRepoUrl),
-        deployedUrl: project.deployedUrl ? normalizeUrl(project.deployedUrl) : "",
-      })),
-      aboutYourself: data.aboutYourself,
-      skillsJourney: data.skillsJourney,
-      workedInGroupProjects: data.workedInGroupProjects,
-      groupProjectDetails:
-        data.workedInGroupProjects === "yes" ? data.groupProjectDetails || "" : "",
-      status: "submitted",
-      trackingCode,
-      statusHistory: [
-        {
-          status: "submitted",
-          note: "Application submitted by applicant",
-          changedByName: "Applicant",
-          createdAt: new Date(),
-        },
-      ],
-    });
-
-    await queueNotification({
-      type: "application_received",
-      recipientEmail: application.email,
-      applicationId: application._id.toString(),
-      subject: "ITQAN DEVELOPERS — Application received",
-      body: [
-        `Dear ${application.fullName},`,
-        "",
-        "Your application to join ITQAN DEVELOPERS has been received.",
-        `Tracking code: ${trackingCode}`,
-        "",
-        "Use the Track Application page with your email and tracking code to view your status.",
-        "Do not share your tracking code publicly.",
-        "",
-        "— ITQAN DEVELOPERS Recruitment Committee",
-      ].join("\n"),
-    });
+    const application = await createApplication(data);
 
     return jsonOk(
       {
         message: "Application submitted successfully.",
         id: application._id.toString(),
-        trackingCode,
+        trackingCode: application.trackingCode,
       },
       201,
     );
   } catch (error) {
+    if (
+      error instanceof Error &&
+      "status" in error &&
+      (error as { status?: number }).status === 409
+    ) {
+      return jsonError(error.message, 409);
+    }
     return handleApiError(error);
   }
 }
@@ -124,6 +143,7 @@ export async function GET(request: NextRequest) {
     const q = searchParams.get("q")?.trim() || "";
     const status = searchParams.get("status") || "";
     const department = searchParams.get("department") || "";
+    const gender = searchParams.get("gender") || "";
     const skill = searchParams.get("skill") || "";
     const page = Math.max(1, Number(searchParams.get("page") || 1));
     const limit = Math.min(
@@ -136,13 +156,12 @@ export async function GET(request: NextRequest) {
       const normalized = normalizeStatus(status);
       if (normalized === "submitted") {
         filter.status = { $in: ["submitted", "pending"] };
-      } else if (normalized === "practical_assessment") {
-        filter.status = { $in: ["practical_assessment", "assessment"] };
       } else {
-        filter.status = status;
+        filter.status = normalized;
       }
     }
     if (department) filter.department = department;
+    if (gender) filter.gender = gender;
     if (skill) filter.skills = { $regex: skill, $options: "i" };
     if (q) {
       filter.$or = [
@@ -154,7 +173,7 @@ export async function GET(request: NextRequest) {
 
     const [items, total] = await Promise.all([
       Application.find(filter)
-        .sort({ createdAt: 1 })
+        .sort({ createdAt: 1, _id: 1 })
         .skip((page - 1) * limit)
         .limit(limit)
         .lean(),
