@@ -22,10 +22,11 @@ export async function GET(request: NextRequest) {
     const filter: Record<string, unknown> = {};
     if (status) filter.status = status;
 
-    const items = await Application.find(filter).sort({ createdAt: 1 }).lean();
+    const items = await Application.find(filter).sort({ createdAt: 1, _id: 1 }).lean();
 
     const headers = [
       "fullName",
+      "gender",
       "email",
       "phone",
       "universityId",

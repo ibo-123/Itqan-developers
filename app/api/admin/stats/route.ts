@@ -2,8 +2,6 @@ import { connectToDatabase } from "@/lib/mongodb";
 import { requireSession } from "@/lib/auth";
 import { handleApiError, jsonOk } from "@/lib/api";
 import { Application } from "@/models/Application";
-import { Member } from "@/models/Member";
-import { normalizeStatus } from "@/lib/recruitment";
 
 export async function GET() {
   try {
@@ -14,25 +12,16 @@ export async function GET() {
       totalApplications,
       submitted,
       underReview,
-      practicalAssessment,
-      interview,
-      shortlisted,
       accepted,
       rejected,
-      activeMembers,
       byDepartment,
+      byGender,
     ] = await Promise.all([
       Application.countDocuments(),
       Application.countDocuments({ status: { $in: ["submitted", "pending"] } }),
       Application.countDocuments({ status: "under_review" }),
-      Application.countDocuments({
-        status: { $in: ["practical_assessment", "assessment"] },
-      }),
-      Application.countDocuments({ status: "interview" }),
-      Application.countDocuments({ status: "shortlisted" }),
       Application.countDocuments({ status: "accepted" }),
       Application.countDocuments({ status: "rejected" }),
-      Member.countDocuments({ isActive: true }),
       Application.aggregate([
         {
           $group: {
@@ -42,28 +31,31 @@ export async function GET() {
         },
         { $sort: { count: -1 } },
       ]),
+      Application.aggregate([
+        {
+          $group: {
+            _id: "$gender",
+            count: { $sum: 1 },
+          },
+        },
+        { $sort: { count: -1 } },
+      ]),
     ]);
 
     return jsonOk({
       totalApplications,
-      pending: submitted,
       submitted,
       underReview,
-      practicalAssessment,
-      interview,
-      shortlisted,
       accepted,
       rejected,
-      activeMembers,
       byDepartment: byDepartment.map((row) => ({
         department: row._id || "Unspecified",
         count: row.count,
       })),
-      byPosition: byDepartment.map((row) => ({
-        position: row._id || "Unspecified",
+      byGender: byGender.map((row) => ({
+        gender: row._id || "Unspecified",
         count: row.count,
       })),
-      normalizedSample: normalizeStatus("pending"),
     });
   } catch (error) {
     return handleApiError(error);

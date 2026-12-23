@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { formatDateTime } from "@/lib/format";
 
 function toLocalInput(value?: string | Date | null) {
   if (!value) return "";
@@ -20,7 +21,7 @@ export default function SettingsPage() {
   const [deadline, setDeadline] = useState("");
   const [opensAt, setOpensAt] = useState("");
   const [stages, setStages] = useState("");
-  const [liveOpen, setLiveOpen] = useState(false);
+  const [liveOpen, setLiveOpen] = useState<boolean | null>(null);
   const [liveReason, setLiveReason] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -45,7 +46,23 @@ export default function SettingsPage() {
   }
 
   useEffect(() => {
-    void load();
+    fetch("/api/admin/recruitment")
+      .then(async (res) => {
+        const data = await res.json();
+        if (!data.settings) return;
+        setLoaded(true);
+        setTitle(data.settings.title || "");
+        setDescription(data.settings.description || "");
+        setIsOpen(Boolean(data.settings.isOpen));
+        setAnnouncement(data.settings.announcement || "");
+        setCloseMessage(data.settings.closeMessage || "");
+        setStages((data.settings.stages || []).join("\n"));
+        setDeadline(toLocalInput(data.settings.deadline));
+        setOpensAt(toLocalInput(data.settings.opensAt));
+        setLiveOpen(Boolean(data.acceptance?.allowed));
+        setLiveReason(data.acceptance?.reason || null);
+      })
+      .catch(() => setError("Unable to load recruitment settings"));
   }, []);
 
   async function save(payload: Record<string, unknown>) {
@@ -105,11 +122,11 @@ export default function SettingsPage() {
     <div className="space-y-8">
       <div>
         <h1 className="font-display text-3xl font-semibold text-ink">
-          Recruitment settings
+          Registration settings
         </h1>
         <p className="mt-1 text-sm text-ink/60">
-          Open registration, set an automatic close time, or close it with a
-          custom message.
+          Open first-selection registration, set an automatic close time, or
+          close it with a custom message.
         </p>
       </div>
 
@@ -120,14 +137,18 @@ export default function SettingsPage() {
               Live status
             </p>
             <p className="mt-1 font-display text-2xl font-semibold text-ink">
-              {liveOpen ? "Registration is open" : "Registration is closed"}
+              {liveOpen === null
+                ? "Loading registration status…"
+                : liveOpen
+                  ? "Registration is open"
+                  : "Registration is closed"}
             </p>
             {liveReason ? (
               <p className="mt-2 text-sm text-ink/60">{liveReason}</p>
             ) : null}
             {deadline ? (
               <p className="mt-2 text-sm text-ink/55">
-                Auto-close: {new Date(deadline).toLocaleString()}
+                Auto-close: {formatDateTime(deadline)}
               </p>
             ) : (
               <p className="mt-2 text-sm text-ink/55">

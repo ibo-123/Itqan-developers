@@ -3,15 +3,11 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  FolderKanban,
   LayoutDashboard,
   LogOut,
   Settings,
   Shield,
-  Tags,
-  Users,
   FileText,
-  Mail,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { SITE } from "@/lib/constants";
@@ -24,19 +20,6 @@ const LINKS = [
     label: "Applications",
     icon: FileText,
   },
-  {
-    href: "/admin/dashboard/compare",
-    label: "Compare",
-    icon: Tags,
-  },
-  { href: "/admin/dashboard/emails", label: "Emails", icon: Mail },
-  { href: "/admin/dashboard/members", label: "Members", icon: Users },
-  {
-    href: "/admin/dashboard/specializations",
-    label: "Interests",
-    icon: Tags,
-  },
-  { href: "/admin/dashboard/projects", label: "Projects", icon: FolderKanban },
   { href: "/admin/dashboard/admins", label: "Admins", icon: Shield },
   { href: "/admin/dashboard/settings", label: "Settings", icon: Settings },
 ];

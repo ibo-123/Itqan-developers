@@ -3,13 +3,15 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { ACTIVE_STATUSES } from "@/lib/validations/application";
-import { STATUS_LABELS } from "@/lib/constants";
+import { GENDERS, STATUS_LABELS } from "@/lib/constants";
+import { formatDateTime } from "@/lib/format";
 import { Button } from "@/components/ui/Button";
 
 type ApplicationRow = {
   _id: string;
   fullName: string;
   email: string;
+  gender?: string;
   department: string;
   universityId?: string;
   skills?: string[];
@@ -24,7 +26,7 @@ export default function ApplicationsPage() {
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("");
   const [department, setDepartment] = useState("");
-  const [selected, setSelected] = useState<string[]>([]);
+  const [gender, setGender] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -33,35 +35,32 @@ export default function ApplicationsPage() {
     if (q) params.set("q", q);
     if (status) params.set("status", status);
     if (department) params.set("department", department);
+    if (gender) params.set("gender", gender);
     params.set("limit", "100");
     return params.toString();
-  }, [q, status, department]);
+  }, [q, status, department, gender]);
 
   useEffect(() => {
-    setLoading(true);
+    let cancelled = false;
     fetch(`/api/applications?${query}`)
       .then(async (res) => {
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || "Failed to load");
+        if (cancelled) return;
         setItems(data.items || []);
         setTotal(data.total || 0);
         setError(null);
       })
-      .catch((err: Error) => setError(err.message))
-      .finally(() => setLoading(false));
+      .catch((err: Error) => {
+        if (!cancelled) setError(err.message);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [query]);
-
-  function toggle(id: string) {
-    setSelected((prev) =>
-      prev.includes(id) ? prev.filter((value) => value !== id) : [...prev, id],
-    );
-  }
-
-  function toggleAll() {
-    setSelected((prev) =>
-      prev.length === items.length ? [] : items.map((item) => item._id),
-    );
-  }
 
   return (
     <div className="space-y-6">
@@ -71,31 +70,18 @@ export default function ApplicationsPage() {
             Applications
           </h1>
           <p className="mt-1 text-sm text-ink/60">
-            {total} applicants in submission order
+            {loading ? "Loading applicants…" : `${total} applicants in submission order`}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Button
-            href={
-              selected.length
-                ? `/admin/dashboard/emails?ids=${selected.join(",")}`
-                : "/admin/dashboard/emails"
-            }
-            variant="secondary"
-            size="sm"
-          >
-            Email {selected.length ? `(${selected.length})` : "applicants"}
-          </Button>
-          <a
-            href={`/api/admin/applications/export${status ? `?status=${status}` : ""}`}
-            className="inline-flex items-center justify-center rounded-md bg-emerald px-4 py-2 text-sm font-medium text-white"
-          >
-            Export CSV
-          </a>
-        </div>
+        <a
+          href={`/api/admin/applications/export${status ? `?status=${status}` : ""}`}
+          className="inline-flex items-center justify-center rounded-md bg-emerald px-4 py-2 text-sm font-medium text-white"
+        >
+          Export CSV
+        </a>
       </div>
 
-      <div className="grid gap-3 border border-emerald/10 bg-white p-4 sm:grid-cols-3">
+      <div className="grid gap-3 border border-emerald/10 bg-white p-4 sm:grid-cols-2 lg:grid-cols-4">
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
@@ -111,6 +97,18 @@ export default function ApplicationsPage() {
           {ACTIVE_STATUSES.map((s) => (
             <option key={s} value={s}>
               {STATUS_LABELS[s] || s}
+            </option>
+          ))}
+        </select>
+        <select
+          value={gender}
+          onChange={(e) => setGender(e.target.value)}
+          className="rounded-md border border-emerald/15 px-3 py-2 text-sm"
+        >
+          <option value="">All genders</option>
+          {GENDERS.map((item) => (
+            <option key={item.id} value={item.id}>
+              {item.label}
             </option>
           ))}
         </select>
@@ -139,16 +137,9 @@ export default function ApplicationsPage() {
           <table className="min-w-full text-left text-sm">
             <thead className="border-b border-emerald/10 bg-soft text-xs uppercase tracking-wide text-ink/50">
               <tr>
-                <th className="px-4 py-3">
-                  <input
-                    type="checkbox"
-                    checked={selected.length === items.length && items.length > 0}
-                    onChange={toggleAll}
-                    aria-label="Select all applicants"
-                  />
-                </th>
                 <th className="px-4 py-3">#</th>
                 <th className="px-4 py-3">Applicant</th>
+                <th className="px-4 py-3">Gender</th>
                 <th className="px-4 py-3">Submitted</th>
                 <th className="px-4 py-3">Department</th>
                 <th className="px-4 py-3">Skills</th>
@@ -159,21 +150,18 @@ export default function ApplicationsPage() {
             <tbody>
               {items.map((item, index) => (
                 <tr key={item._id} className="border-b border-emerald/5">
-                  <td className="px-4 py-3">
-                    <input
-                      type="checkbox"
-                      checked={selected.includes(item._id)}
-                      onChange={() => toggle(item._id)}
-                      aria-label={`Select ${item.fullName}`}
-                    />
-                  </td>
                   <td className="px-4 py-3 text-ink/50">{index + 1}</td>
                   <td className="px-4 py-3">
                     <p className="font-medium text-ink">{item.fullName}</p>
                     <p className="text-xs text-ink/50">{item.email}</p>
                   </td>
                   <td className="px-4 py-3 text-ink/70">
-                    {new Date(item.createdAt).toLocaleString()}
+                    {GENDERS.find((entry) => entry.id === item.gender)?.label ||
+                      item.gender ||
+                      "—"}
+                  </td>
+                  <td className="px-4 py-3 text-ink/70">
+                    {formatDateTime(item.createdAt)}
                   </td>
                   <td className="px-4 py-3 text-ink/70">
                     {item.department}
@@ -190,20 +178,12 @@ export default function ApplicationsPage() {
                     </span>
                   </td>
                   <td className="px-4 py-3 text-right">
-                    <div className="flex justify-end gap-3">
-                      <Link
-                        href={`/admin/dashboard/emails?ids=${item._id}`}
-                        className="text-sm text-emerald hover:underline"
-                      >
-                        Email
-                      </Link>
-                      <Link
-                        href={`/admin/dashboard/applications/${item._id}`}
-                        className="text-sm text-emerald hover:underline"
-                      >
-                        View
-                      </Link>
-                    </div>
+                    <Link
+                      href={`/admin/dashboard/applications/${item._id}`}
+                      className="text-sm text-emerald hover:underline"
+                    >
+                      View
+                    </Link>
                   </td>
                 </tr>
               ))}

@@ -23,6 +23,7 @@ const updateSchema = z.object({
 
 export async function GET() {
   try {
+    await requireSession(["super_admin", "admin", "reviewer"]);
     await connectToDatabase();
     const gate = await assertRecruitmentOpen();
     return jsonOk({

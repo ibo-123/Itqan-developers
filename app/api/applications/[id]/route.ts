@@ -6,13 +6,9 @@ import { requireSession } from "@/lib/auth";
 import { handleApiError, jsonError, jsonOk } from "@/lib/api";
 import { APPLICATION_STATUSES } from "@/lib/validations/application";
 import { Application } from "@/models/Application";
-import { Evaluation } from "@/models/Evaluation";
-import { Member } from "@/models/Member";
 import { AuditLog } from "@/models/AuditLog";
 import { sanitizeString } from "@/lib/sanitize";
 import { normalizeStatus } from "@/lib/recruitment";
-import { queueNotification } from "@/lib/notifications";
-import { STATUS_LABELS } from "@/lib/constants";
 
 const updateSchema = z.object({
   status: z.enum(APPLICATION_STATUSES).optional(),
@@ -31,8 +27,7 @@ export async function GET(_request: NextRequest, { params }: Params) {
     const application = await Application.findById(id).lean();
     if (!application) return jsonError("Application not found", 404);
 
-    const evaluation = await Evaluation.findOne({ applicationId: id }).lean();
-    return jsonOk({ application, evaluation });
+    return jsonOk({ application });
   } catch (error) {
     return handleApiError(error);
   }
@@ -85,46 +80,6 @@ export async function PATCH(request: NextRequest, { params }: Params) {
         nextStatus: application.status,
       },
     });
-
-    if (body.status === "accepted") {
-      const existingMember = await Member.findOne({ email: application.email });
-      if (!existingMember) {
-        await Member.create({
-          fullName: application.fullName,
-          email: application.email,
-          phone: application.phone,
-          department: application.department,
-          yearOfStudy: application.yearOfStudy || "",
-          specializations: application.skills?.length
-            ? application.skills
-            : application.areasOfInterest?.length
-              ? application.areasOfInterest
-              : [],
-          roleTitle: "Member",
-          isActive: true,
-          applicationId: application._id,
-        });
-      }
-    }
-
-    if (body.status && normalizeStatus(body.status) !== normalizeStatus(String(previousStatus))) {
-      const label =
-        STATUS_LABELS[normalizeStatus(body.status)] || body.status;
-      await queueNotification({
-        type: "status_update",
-        recipientEmail: application.email,
-        applicationId: application._id.toString(),
-        subject: `ITQAN DEVELOPERS — Application status update`,
-        body: [
-          `Dear ${application.fullName},`,
-          "",
-          `Your ITQAN DEVELOPERS application status is now: ${label}.`,
-          "Sign in to the Track Application page with your email and tracking code for details.",
-          "",
-          "— ITQAN DEVELOPERS Recruitment Committee",
-        ].join("\n"),
-      });
-    }
 
     return jsonOk({ application });
   } catch (error) {

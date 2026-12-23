@@ -1,19 +1,20 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import { ACTIVE_STATUSES } from "@/lib/validations/application";
-import { STATUS_LABELS } from "@/lib/constants";
+import { GENDERS, STATUS_LABELS, TIME_COMMITMENTS } from "@/lib/constants";
+import { formatDateTime } from "@/lib/format";
 import { Button } from "@/components/ui/Button";
 
 type Application = {
   _id: string;
   fullName: string;
+  gender?: string;
   email: string;
   phone: string;
   universityId?: string;
   department: string;
-  yearOfStudy?: string;
   githubUrl?: string;
   portfolioUrl?: string;
   linkedinUrl?: string;
@@ -24,10 +25,6 @@ type Application = {
   skillsJourney?: string;
   workedInGroupProjects?: string;
   groupProjectDetails?: string;
-  previousProjects?: string;
-  whyJoin?: string;
-  contribution?: string;
-  learningGoals?: string;
   timeCommitment: string;
   status: string;
   statusHistory?: {
@@ -38,48 +35,15 @@ type Application = {
   }[];
   internalNotes?: string;
   trackingCode?: string;
+  createdAt?: string;
 };
-
-type Evaluation = {
-  technicalKnowledge: number;
-  commitment: number;
-  analyticalSkills: number;
-  teamwork: number;
-  communication: number;
-  learningAbility: number;
-  creativity: number;
-  totalScore: number;
-  comments?: string;
-};
-
-const scoreFields = [
-  { key: "technicalKnowledge", label: "Technical & role knowledge", max: 25 },
-  { key: "commitment", label: "Commitment & availability", max: 20 },
-  { key: "analyticalSkills", label: "Analytical & problem-solving", max: 15 },
-  { key: "teamwork", label: "Teamwork & collaboration", max: 15 },
-  { key: "communication", label: "Communication", max: 10 },
-  { key: "learningAbility", label: "Learning ability", max: 10 },
-  { key: "creativity", label: "Creativity & innovation", max: 5 },
-] as const;
 
 export default function ApplicationDetailPage() {
   const params = useParams<{ id: string }>();
-  const router = useRouter();
   const [application, setApplication] = useState<Application | null>(null);
-  const [evaluation, setEvaluation] = useState<Evaluation | null>(null);
   const [status, setStatus] = useState("");
   const [notes, setNotes] = useState("");
   const [statusNote, setStatusNote] = useState("");
-  const [scores, setScores] = useState<Record<string, number>>({
-    technicalKnowledge: 0,
-    commitment: 0,
-    analyticalSkills: 0,
-    teamwork: 0,
-    communication: 0,
-    learningAbility: 0,
-    creativity: 0,
-  });
-  const [comments, setComments] = useState("");
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -91,19 +55,6 @@ export default function ApplicationDetailPage() {
         setApplication(data.application);
         setStatus(data.application.status);
         setNotes(data.application.internalNotes || "");
-        if (data.evaluation) {
-          setEvaluation(data.evaluation);
-          setScores({
-            technicalKnowledge: data.evaluation.technicalKnowledge,
-            commitment: data.evaluation.commitment,
-            analyticalSkills: data.evaluation.analyticalSkills,
-            teamwork: data.evaluation.teamwork,
-            communication: data.evaluation.communication,
-            learningAbility: data.evaluation.learningAbility,
-            creativity: data.evaluation.creativity,
-          });
-          setComments(data.evaluation.comments || "");
-        }
       })
       .catch((err: Error) => setError(err.message));
   }, [params.id]);
@@ -122,27 +73,6 @@ export default function ApplicationDetailPage() {
     }
     setApplication(data.application);
     setMessage("Application updated.");
-    if (status === "accepted") router.refresh();
-  }
-
-  async function saveEvaluation() {
-    setMessage(null);
-    const res = await fetch("/api/admin/evaluations", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        applicationId: params.id,
-        ...scores,
-        comments,
-      }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      setError(data.error || "Evaluation failed");
-      return;
-    }
-    setEvaluation(data.evaluation);
-    setMessage("Evaluation saved. Scores inform decisions; they do not auto-accept.");
   }
 
   if (error && !application) {
@@ -153,7 +83,13 @@ export default function ApplicationDetailPage() {
     return <p className="text-sm text-ink/55">Loading applicant profile…</p>;
   }
 
-  const total = Object.values(scores).reduce((sum, n) => sum + Number(n || 0), 0);
+  const genderLabel =
+    GENDERS.find((item) => item.id === application.gender)?.label ||
+    application.gender ||
+    "—";
+  const timeLabel =
+    TIME_COMMITMENTS.find((item) => item.id === application.timeCommitment)
+      ?.label || application.timeCommitment;
 
   return (
     <div className="space-y-8">
@@ -164,15 +100,11 @@ export default function ApplicationDetailPage() {
         <p className="mt-1 text-sm text-ink/60">
           {application.email} · {application.phone}
         </p>
-        <div className="mt-3">
-          <Button
-            href={`/admin/dashboard/emails?ids=${application._id}`}
-            variant="secondary"
-            size="sm"
-          >
-            Email applicant
-          </Button>
-        </div>
+        {application.createdAt ? (
+          <p className="mt-1 text-sm text-ink/50">
+            Submitted {formatDateTime(application.createdAt)}
+          </p>
+        ) : null}
       </div>
 
       {message ? (
@@ -188,6 +120,7 @@ export default function ApplicationDetailPage() {
 
       <section className="grid gap-6 lg:grid-cols-2">
         <div className="space-y-3 border border-emerald/10 bg-white p-5 text-sm">
+          <Info label="Gender" value={genderLabel} />
           <Info label="University ID" value={application.universityId || "—"} />
           <Info label="Department" value={application.department} />
           <Info
@@ -205,7 +138,7 @@ export default function ApplicationDetailPage() {
             label="Skills"
             value={(application.skills || []).join(", ") || "—"}
           />
-          <Info label="Availability" value={application.timeCommitment} />
+          <Info label="Availability" value={timeLabel} />
           <Info
             label="Group projects"
             value={application.workedInGroupProjects || "—"}
@@ -214,13 +147,10 @@ export default function ApplicationDetailPage() {
         </div>
 
         <div className="space-y-4 border border-emerald/10 bg-white p-5 text-sm">
-          <Block
-            title="About yourself"
-            body={application.aboutYourself || application.whyJoin || "—"}
-          />
+          <Block title="About yourself" body={application.aboutYourself || "—"} />
           <Block
             title="Skills and journey"
-            body={application.skillsJourney || application.learningGoals || "—"}
+            body={application.skillsJourney || "—"}
           />
           <Block
             title="Group project experience"
@@ -240,9 +170,7 @@ export default function ApplicationDetailPage() {
                 ))}
               </ul>
             ) : (
-              <p className="mt-1 whitespace-pre-wrap text-ink/80">
-                {application.previousProjects || "—"}
-              </p>
+              <p className="mt-1 text-ink/80">—</p>
             )}
           </div>
         </div>
@@ -250,7 +178,7 @@ export default function ApplicationDetailPage() {
 
       <section className="border border-emerald/10 bg-white p-5">
         <h2 className="font-display text-lg font-semibold text-ink">
-          Status & notes
+          First selection status
         </h2>
         <div className="mt-4 grid gap-4 sm:grid-cols-[1fr_1fr]">
           <select
@@ -296,56 +224,13 @@ export default function ApplicationDetailPage() {
                   {" · "}
                   {entry.changedByName || "System"}
                   {" · "}
-                  {new Date(entry.createdAt).toLocaleString()}
+                  {formatDateTime(entry.createdAt)}
                   {entry.note ? ` — ${entry.note}` : ""}
                 </li>
               ))}
             </ul>
           </div>
         ) : null}
-      </section>
-
-      <section className="border border-emerald/10 bg-white p-5">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="font-display text-lg font-semibold text-ink">
-            Evaluation (100 pts)
-          </h2>
-          <p className="text-sm font-medium text-emerald">
-            Total: {evaluation?.totalScore ?? total} / 100
-          </p>
-        </div>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          {scoreFields.map((field) => (
-            <label key={field.key} className="text-sm">
-              <span className="mb-1 block text-ink/70">
-                {field.label} (max {field.max})
-              </span>
-              <input
-                type="number"
-                min={0}
-                max={field.max}
-                value={scores[field.key]}
-                onChange={(e) =>
-                  setScores((prev) => ({
-                    ...prev,
-                    [field.key]: Number(e.target.value),
-                  }))
-                }
-                className="w-full rounded-sm border border-emerald/15 px-3 py-2"
-              />
-            </label>
-          ))}
-        </div>
-        <textarea
-          value={comments}
-          onChange={(e) => setComments(e.target.value)}
-          rows={3}
-          placeholder="Evaluation comments"
-          className="mt-4 w-full rounded-sm border border-emerald/15 px-3 py-2 text-sm"
-        />
-        <Button type="button" variant="secondary" className="mt-4" onClick={saveEvaluation}>
-          Save evaluation
-        </Button>
       </section>
     </div>
   );

@@ -33,7 +33,14 @@ export default function AdminsPage() {
   }
 
   useEffect(() => {
-    void load();
+    fetch("/api/admin/admins")
+      .then(async (res) => {
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Unable to load admins");
+        setItems(data.items || []);
+        setError(null);
+      })
+      .catch((err: Error) => setError(err.message));
   }, []);
 
   async function onCreate(event: FormEvent) {
