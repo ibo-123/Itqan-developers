@@ -1,11 +1,4 @@
 export { Admin } from "./Admin";
 export { Application } from "./Application";
 export { AuditLog } from "./AuditLog";
-export { Evaluation } from "./Evaluation";
-export { GmailConnection } from "./GmailConnection";
-export { Member } from "./Member";
-export { Notification } from "./Notification";
-export { Project } from "./Project";
-export { ProjectTeam } from "./ProjectTeam";
 export { RecruitmentSettings } from "./RecruitmentSettings";
-export { Specialization } from "./Specialization";
