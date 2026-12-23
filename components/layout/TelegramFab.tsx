@@ -1,10 +1,9 @@
 import { Send } from "lucide-react";
 import { getTelegramUrl } from "@/lib/site";
 
-/** Floating Telegram contact — only rendered when URL is configured. */
+/** Floating Telegram contact for the official bot. */
 export function TelegramFab() {
   const telegramUrl = getTelegramUrl();
-  if (!telegramUrl) return null;
 
   return (
     <a

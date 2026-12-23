@@ -70,7 +70,7 @@ export function ApplicationWizard({
   telegramUrl,
 }: {
   contactEmail: string;
-  telegramUrl?: string | null;
+  telegramUrl?: string;
 }) {
   const [step, setStep] = useState(0);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -731,7 +731,7 @@ function ContactNote({
   telegramUrl,
 }: {
   contactEmail: string;
-  telegramUrl?: string | null;
+  telegramUrl?: string;
 }) {
   return (
     <p className="mx-auto mt-6 max-w-md text-sm text-ink/60">
