@@ -8,7 +8,6 @@ import { MissionVision } from "@/components/home/MissionVision";
 import { Positions } from "@/components/home/Positions";
 import { ProjectSpotlight } from "@/components/home/ProjectSpotlight";
 import { Recruitment } from "@/components/home/Recruitment";
-import { SelectionCriteria } from "@/components/home/SelectionCriteria";
 import { WhatWeDo } from "@/components/home/WhatWeDo";
 import { WhyJoin } from "@/components/home/WhyJoin";
 import { assertRecruitmentOpen } from "@/lib/recruitment";
@@ -19,7 +18,7 @@ export default async function HomePage() {
   await connection();
 
   let announcement =
-    "Join ITQAN DEVELOPERS, a community of passionate students committed to programming, software engineering, innovation, and building meaningful digital solutions.";
+    "First-selection applications are open for Muslim ASTU students with development knowledge and project-building experience.";
   let deadlineLabel: string | null = null;
   let isOpen = true;
   let stages: string[] | undefined;
@@ -55,7 +54,6 @@ export default async function HomePage() {
       <WhyJoin />
       <Positions />
       <Recruitment stages={stages} />
-      <SelectionCriteria />
       <Eligibility />
       <FAQ />
       <CTA isOpen={isOpen} telegramUrl={telegramUrl} />

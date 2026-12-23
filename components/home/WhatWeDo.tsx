@@ -9,8 +9,8 @@ export function WhatWeDo() {
       <Container>
         <SectionHeading
           eyebrow="What we do"
-          title="Learning, collaboration, and meaningful building."
-          description="ITQAN DEVELOPERS grows through practice — from shared learning to collaborative software initiatives."
+          title="Production projects and community programs."
+          description="Members with development knowledge build production-level work together and prepare bootcamps and other initiative programs."
           className="mb-4"
         />
         <Ornament className="mb-10 justify-start" tone="emerald" />

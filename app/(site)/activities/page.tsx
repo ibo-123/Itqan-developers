@@ -14,8 +14,8 @@ export default function ActivitiesPage() {
     <>
       <PageHero
         eyebrow="What we do"
-        title="Learning, collaboration, and meaningful building."
-        description="From software development to workshops and knowledge sharing — our activities expand as the community grows."
+        title="Production projects and community programs."
+        description="Members build production-level software together and prepare bootcamps and other initiative programs for the wider community."
       />
 
       <section className="bg-soft py-16 sm:py-20">

@@ -10,7 +10,7 @@ export function Introduction() {
         <div>
           <SectionHeading
             eyebrow="About ITQAN"
-            title="A community built to learn, collaborate, and create."
+            title="A community built to develop, collaborate, and deliver."
           />
           <Ornament className="mt-6 justify-start" tone="emerald" />
           <p className="mt-6 font-arabic text-3xl text-emerald/80" dir="rtl">
@@ -24,18 +24,19 @@ export function Introduction() {
           <p>
             <strong className="font-medium text-ink">{SITE.name}</strong> is an
             Islamic-inspired coding and technology community at{" "}
-            {SITE.universityShort}. We bring together students passionate about
-            programming, software engineering, design, research, and collaborative
-            problem-solving.
+            {SITE.universityShort}, organized by ASTU_MSJ. We bring together
+            Muslim students who already have basic knowledge in development and
+            work together to build production-level projects.
           </p>
           <p>
             {SITE.arabicName} ({SITE.meaning.toLowerCase()}) guides how we work:
             with care, responsibility, and continuous improvement.
           </p>
           <p>
-            Members join the organization — not a single project. Community
-            initiatives such as ASTU_MSJ are activities under ITQAN DEVELOPERS,
-            and future work may include websites, apps, platforms, and more.
+            Members join the organization — not a single project. Alongside
+            production websites, apps, and platforms, members also contribute to
+            outside community programs, including preparing bootcamps and other
+            initiative programs.
           </p>
         </div>
       </Container>

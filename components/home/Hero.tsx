@@ -60,7 +60,7 @@ export function Hero({
 
           <p className="mt-6 max-w-xl text-base leading-relaxed text-white/75 sm:text-lg">
             {announcement ||
-              "Join ITQAN DEVELOPERS, a community of passionate students committed to programming, software engineering, innovation, and building meaningful digital solutions."}
+              "First-selection applications are open for Muslim ASTU students with development knowledge and project-building experience."}
           </p>
 
           {deadlineLabel ? (

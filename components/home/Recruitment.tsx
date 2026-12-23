@@ -15,8 +15,8 @@ export function Recruitment({ stages }: RecruitmentProps) {
       <Container>
         <SectionHeading
           eyebrow="Process"
-          title="A clear recruitment timeline."
-          description="Every applicant moves through a transparent process managed by the ITQAN DEVELOPERS recruitment committee. Joining means becoming part of the organization and its broader activities."
+          title="First selection process."
+          description="This intake collects applicant information for the first selection. The committee reviews each submission and updates the result on the Track Application page."
           className="mb-4"
         />
         <Ornament className="mb-10 justify-start" tone="emerald" />

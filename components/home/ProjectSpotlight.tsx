@@ -11,8 +11,8 @@ export function ProjectSpotlight() {
       <Container>
         <SectionHeading
           eyebrow="Projects & initiatives"
-          title="Work shaped by the community — across multiple initiatives."
-          description="ITQAN DEVELOPERS undertakes websites, applications, platforms, and learning activities. ASTU_MSJ is one example project, not the organization's identity."
+          title="Production work and community initiatives."
+          description="ITQAN DEVELOPERS is organized by ASTU_MSJ. Members build production-level websites, applications, and platforms, and contribute to bootcamps and other community programs."
           className="mb-4"
         />
         <Ornament className="mb-10 justify-start" tone="emerald" />
@@ -27,9 +27,9 @@ export function ProjectSpotlight() {
               ASTU_MSJ Web Platform
             </h3>
             <p className="mt-4 text-base leading-relaxed text-white/75">
-              A community project under ITQAN DEVELOPERS. Members may contribute
-              across analysis, design, engineering, and quality as part of broader
-              team activities — alongside future initiatives.
+              ASTU_MSJ organizes ITQAN DEVELOPERS. Members contribute to this
+              platform and to wider work, including production projects,
+              bootcamps, and other community initiatives.
             </p>
             <Link
               href="/projects"

@@ -42,8 +42,9 @@ export function MissionVision() {
               Mission
             </h3>
             <p className="mt-4 text-base leading-relaxed text-white/75">
-              To empower students through practical software development,
-              teamwork, knowledge sharing, continuous learning, and innovation.
+              To bring Muslim students with development knowledge together to
+              build production-level projects and prepare bootcamps and other
+              community initiative programs.
             </p>
           </article>
         </div>

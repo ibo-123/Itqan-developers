@@ -14,7 +14,7 @@ export default function AboutPage() {
       <PageHero
         eyebrow="About us"
         title="Mastery as a practice, not a slogan."
-        description={`${SITE.name} (${SITE.arabicName}) means ${SITE.meaning.toLowerCase()}. We are a technology community at ${SITE.universityShort} dedicated to learning, collaboration, and purposeful building.`}
+        description={`${SITE.name} (${SITE.arabicName}) means ${SITE.meaning.toLowerCase().replace(/\.$/, "")}. We are an Islamic-inspired development community at ${SITE.universityShort}, organized by ASTU_MSJ, where Muslim students with development knowledge build production-level projects and community programs together.`}
       />
 
       <section className="bg-soft py-16 sm:py-20">
@@ -34,8 +34,9 @@ export default function AboutPage() {
               Mission
             </h2>
             <p className="mt-4 leading-relaxed text-ink/70">
-              To empower students through practical software development,
-              teamwork, knowledge sharing, continuous learning, and innovation.
+              To bring Muslim students with development knowledge together to
+              build production-level projects and prepare bootcamps and other
+              community initiative programs.
             </p>
           </article>
         </Container>
