@@ -3,23 +3,27 @@ import { SITE } from "@/lib/constants";
 import { ApplicationWizard } from "@/components/forms/ApplicationWizard";
 import { Container } from "@/components/ui/Container";
 import { PageHero } from "@/components/ui/PageHero";
+import { getContactEmail, getTelegramUrl } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Apply",
-  description: `Join ${SITE.name} — community membership application.`,
+  description: `First-selection application for ${SITE.name}.`,
 };
 
 export default function ApplyPage() {
   return (
     <>
       <PageHero
-        eyebrow="Join the community"
+        eyebrow="First selection"
         title="Membership application"
-        description="Apply to join ITQAN DEVELOPERS. Share your profiles, skills, projects, and availability. Your information remains confidential."
+        description="Submit your information for the first selection. ITQAN DEVELOPERS reviews Muslim ASTU students with development knowledge and project-building experience."
       />
       <section className="bg-soft py-16 sm:py-20">
         <Container className="max-w-3xl">
-          <ApplicationWizard />
+          <ApplicationWizard
+            contactEmail={getContactEmail()}
+            telegramUrl={getTelegramUrl()}
+          />
         </Container>
       </section>
     </>

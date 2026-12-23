@@ -5,12 +5,12 @@ import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { handleApiError, jsonError, jsonOk } from "@/lib/api";
 import { Application } from "@/models/Application";
 import { normalizeStatus } from "@/lib/recruitment";
-import { STATUS_LABELS, TIME_COMMITMENTS } from "@/lib/constants";
+import { GENDERS, STATUS_LABELS, TIME_COMMITMENTS } from "@/lib/constants";
 
 export async function POST(request: NextRequest) {
   try {
     const ip = clientIp(request);
-    const limited = rateLimit(`track:${ip}`, 10, 60_000);
+    const limited = rateLimit(`track:${ip}`, 40, 60_000);
     if (!limited.ok) {
       return jsonError("Too many requests. Please try again later.", 429);
     }
@@ -34,11 +34,16 @@ export async function POST(request: NextRequest) {
     const timeLabel =
       TIME_COMMITMENTS.find((item) => item.id === application.timeCommitment)
         ?.label || application.timeCommitment;
+    const genderLabel =
+      GENDERS.find((item) => item.id === application.gender)?.label ||
+      application.gender ||
+      "—";
 
     return jsonOk({
       application: {
         fullName: application.fullName,
         email: application.email,
+        gender: genderLabel,
         department: application.department,
         universityId: application.universityId,
         skills: (application.skills || []).join(", ") || "—",

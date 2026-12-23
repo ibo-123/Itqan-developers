@@ -3,10 +3,12 @@
 import { FormEvent, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { formatDateTime } from "@/lib/format";
 
 type TrackedApplication = {
   fullName: string;
   email: string;
+  gender?: string;
   department: string;
   universityId?: string;
   skills?: string;
@@ -106,13 +108,14 @@ export function StatusTracker() {
           </h2>
           <dl className="mt-5 space-y-3 text-sm">
             <Row label="Applicant" value={application.fullName} />
+            <Row label="Gender" value={application.gender || "—"} />
             <Row label="Department" value={application.department} />
             <Row label="University ID" value={application.universityId || "—"} />
             <Row label="Skills" value={application.skills || "—"} />
             <Row label="Time" value={application.timeCommitment || "—"} />
             <Row
               label="Submitted"
-              value={new Date(application.submittedAt).toLocaleString()}
+              value={formatDateTime(application.submittedAt)}
             />
           </dl>
 
@@ -125,7 +128,7 @@ export function StatusTracker() {
                 <li key={`${entry.statusLabel}-${index}`} className="text-sm text-ink/70">
                   <span className="font-medium text-ink">{entry.statusLabel}</span>
                   <span className="mx-2 text-ink/30">·</span>
-                  {new Date(entry.createdAt).toLocaleString()}
+                  {formatDateTime(entry.createdAt)}
                 </li>
               ))}
             </ol>
