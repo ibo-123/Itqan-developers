@@ -23,7 +23,20 @@ const ProjectEntrySchema = new Schema(
 const ApplicationSchema = new Schema(
   {
     fullName: { type: String, required: true, trim: true, maxlength: 100 },
-    universityId: { type: String, required: true, trim: true, maxlength: 50 },
+    gender: {
+      type: String,
+      required: true,
+      enum: ["male", "female"],
+      index: true,
+    },
+    universityId: {
+      type: String,
+      required: true,
+      trim: true,
+      maxlength: 50,
+      unique: true,
+      index: true,
+    },
     email: {
       type: String,
       required: true,
@@ -45,40 +58,6 @@ const ApplicationSchema = new Schema(
     skillsJourney: { type: String, trim: true, default: "" },
     workedInGroupProjects: { type: String, enum: ["yes", "no"], default: "no" },
     groupProjectDetails: { type: String, trim: true, default: "" },
-    // Legacy fields retained so older records remain readable
-    yearOfStudy: { type: String, trim: true, default: "", maxlength: 30 },
-    academicBackground: { type: String, trim: true, default: "" },
-    areasOfInterest: [{ type: String, trim: true }],
-    preferredPosition: { type: String, trim: true, default: "", index: true },
-    secondaryPosition: { type: String, trim: true, default: "" },
-    preferredSpecialization: {
-      type: String,
-      trim: true,
-      default: "",
-      index: true,
-    },
-    additionalSpecializations: [{ type: String, trim: true }],
-    programmingLanguages: { type: String, trim: true, default: "" },
-    frameworks: { type: String, trim: true, default: "" },
-    developmentInterestsText: { type: String, trim: true, default: "" },
-    databaseExperience: { type: String, trim: true, default: "" },
-    gitExperience: { type: String, trim: true, default: "" },
-    experienceLevel: {
-      type: String,
-      enum: ["beginner", "intermediate", "advanced", "expert", ""],
-      default: "",
-      index: true,
-    },
-    previousProjects: { type: String, trim: true, default: "" },
-    whyJoin: { type: String, trim: true, default: "", maxlength: 2000 },
-    whyAstuMsj: { type: String, trim: true, default: "" },
-    contribution: { type: String, trim: true, default: "", maxlength: 2000 },
-    learningGoals: { type: String, trim: true, default: "", maxlength: 2000 },
-    collaborativeExperience: { type: String, trim: true, default: "" },
-    willingToParticipate: { type: Boolean, default: true },
-    willingToParticipateAllPhases: { type: Boolean, default: true },
-    willingToCollaborate: { type: Boolean, default: true },
-    agreeToConduct: { type: Boolean, default: true },
     status: {
       type: String,
       enum: APPLICATION_STATUSES,
@@ -98,8 +77,8 @@ const ApplicationSchema = new Schema(
   { timestamps: true },
 );
 
-ApplicationSchema.index({ department: 1, createdAt: -1 });
-ApplicationSchema.index({ status: 1, createdAt: -1 });
+ApplicationSchema.index({ department: 1, createdAt: 1 });
+ApplicationSchema.index({ status: 1, createdAt: 1 });
 ApplicationSchema.index({ skills: 1 });
 
 export type ApplicationDocument = InferSchemaType<typeof ApplicationSchema> & {

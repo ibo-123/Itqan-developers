@@ -15,7 +15,7 @@ import {
   applicationSchema,
   type ApplicationInput,
 } from "@/lib/validations/application";
-import { TIME_COMMITMENTS } from "@/lib/constants";
+import { GENDERS, TIME_COMMITMENTS } from "@/lib/constants";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
 
@@ -23,7 +23,7 @@ const STEPS = [
   {
     id: "personal",
     title: "Your details",
-    fields: ["fullName", "email", "phone", "department", "universityId"],
+    fields: ["fullName", "gender", "email", "phone", "department", "universityId"],
   },
   {
     id: "profiles",
@@ -65,7 +65,13 @@ function filledProjects(projects: ApplicationInput["projects"] | undefined) {
   );
 }
 
-export function ApplicationWizard() {
+export function ApplicationWizard({
+  contactEmail,
+  telegramUrl,
+}: {
+  contactEmail: string;
+  telegramUrl?: string | null;
+}) {
   const [step, setStep] = useState(0);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [success, setSuccess] = useState<{ trackingCode: string } | null>(null);
@@ -76,6 +82,7 @@ export function ApplicationWizard() {
     resolver: zodResolver(applicationSchema),
     defaultValues: {
       fullName: "",
+      gender: "" as ApplicationInput["gender"],
       email: "",
       phone: "",
       department: "",
@@ -117,7 +124,7 @@ export function ApplicationWizard() {
   const skills = values.skills || [];
 
   useEffect(() => {
-    fetch("/api/admin/recruitment")
+    fetch("/api/recruitment")
       .then((res) => res.json())
       .then((data) =>
         setGate({
@@ -212,6 +219,7 @@ export function ApplicationWizard() {
         <p className="mx-auto mt-3 max-w-md text-ink/70">
           {gate.reason || "Recruitment is currently closed."}
         </p>
+        <ContactNote contactEmail={contactEmail} telegramUrl={telegramUrl} />
       </div>
     );
   }
@@ -224,7 +232,8 @@ export function ApplicationWizard() {
           Application submitted
         </h2>
         <p className="mx-auto mt-3 max-w-md text-ink/70">
-          Save your tracking code to check your status later.
+          This is the first selection. Save your tracking code to check the
+          review result later.
         </p>
         <p className="mt-6 inline-block border border-gold/40 bg-soft px-4 py-3 font-mono text-lg tracking-wider text-emerald">
           {success.trackingCode}
@@ -234,6 +243,7 @@ export function ApplicationWizard() {
             Track application status
           </Button>
         </div>
+        <ContactNote contactEmail={contactEmail} telegramUrl={telegramUrl} />
       </div>
     );
   }
@@ -296,6 +306,36 @@ export function ApplicationWizard() {
             <Field label="Full name *" error={errors.fullName?.message}>
               <input className={inputClass} autoComplete="name" {...register("fullName")} />
             </Field>
+            <fieldset>
+              <legend className="mb-1.5 text-sm font-medium text-ink">Gender *</legend>
+              <div className="grid grid-cols-2 gap-2">
+                {GENDERS.map((option) => {
+                  const active = values.gender === option.id;
+                  return (
+                    <label
+                      key={option.id}
+                      className={cn(
+                        "cursor-pointer border px-3 py-2.5 text-center text-sm transition",
+                        active
+                          ? "border-emerald bg-emerald/10 text-emerald"
+                          : "border-emerald/15 text-ink/70 hover:border-emerald/40",
+                      )}
+                    >
+                      <input
+                        type="radio"
+                        value={option.id}
+                        className="sr-only"
+                        {...register("gender")}
+                      />
+                      {option.label}
+                    </label>
+                  );
+                })}
+              </div>
+              {errors.gender ? (
+                <p className="mt-1 text-xs text-red-700">{errors.gender.message}</p>
+              ) : null}
+            </fieldset>
             <Field label="Email *" error={errors.email?.message}>
               <input type="email" className={inputClass} autoComplete="email" {...register("email")} />
             </Field>
@@ -570,6 +610,10 @@ export function ApplicationWizard() {
         {step === 5 && (
           <div className="space-y-3 text-sm text-ink/80">
             <ReviewRow label="Full name" value={values.fullName} />
+            <ReviewRow
+              label="Gender"
+              value={GENDERS.find((item) => item.id === values.gender)?.label}
+            />
             <ReviewRow label="Email" value={values.email} />
             <ReviewRow label="Phone" value={values.phone} />
             <ReviewRow label="Department" value={values.department} />
@@ -679,6 +723,38 @@ function Field({
       {children}
       {error ? <span className="mt-1 block text-xs text-red-700">{error}</span> : null}
     </label>
+  );
+}
+
+function ContactNote({
+  contactEmail,
+  telegramUrl,
+}: {
+  contactEmail: string;
+  telegramUrl?: string | null;
+}) {
+  return (
+    <p className="mx-auto mt-6 max-w-md text-sm text-ink/60">
+      Need help? Email{" "}
+      <a href={`mailto:${contactEmail}`} className="font-medium text-emerald hover:underline">
+        {contactEmail}
+      </a>
+      {telegramUrl ? (
+        <>
+          {" "}
+          or message the team on{" "}
+          <a
+            href={telegramUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium text-emerald hover:underline"
+          >
+            Telegram
+          </a>
+        </>
+      ) : null}
+      .
+    </p>
   );
 }
 

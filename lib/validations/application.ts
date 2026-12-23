@@ -1,9 +1,14 @@
 import { z } from "zod";
-import { TIME_COMMITMENTS } from "@/lib/constants";
+import { GENDERS, TIME_COMMITMENTS } from "@/lib/constants";
 
 const timeIds = TIME_COMMITMENTS.map((item) => item.id) as [
   (typeof TIME_COMMITMENTS)[number]["id"],
   ...(typeof TIME_COMMITMENTS)[number]["id"][],
+];
+
+const genderIds = GENDERS.map((item) => item.id) as [
+  (typeof GENDERS)[number]["id"],
+  ...(typeof GENDERS)[number]["id"][],
 ];
 
 export function normalizeUrl(value: string): string {
@@ -68,6 +73,9 @@ export const applicationSchema = z
       .trim()
       .min(2, "Full name must be at least 2 characters")
       .max(100),
+    gender: z.enum(genderIds, {
+      message: "Select your gender",
+    }),
     email: z.string().trim().email("Enter a valid email address").toLowerCase(),
     phone: z.string().trim().min(9, "Enter a valid phone number").max(20),
     department: z.string().trim().min(2, "Department is required").max(100),
@@ -144,10 +152,6 @@ export const APPLICATION_STATUSES = [
   "submitted",
   "pending",
   "under_review",
-  "practical_assessment",
-  "assessment",
-  "interview",
-  "shortlisted",
   "accepted",
   "rejected",
 ] as const;
@@ -157,9 +161,6 @@ export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
 export const ACTIVE_STATUSES = [
   "submitted",
   "under_review",
-  "practical_assessment",
-  "interview",
-  "shortlisted",
   "accepted",
   "rejected",
 ] as const;

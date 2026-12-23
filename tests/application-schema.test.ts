@@ -3,6 +3,7 @@ import { applicationSchema } from "../lib/validations/application";
 
 const base = {
   fullName: "Test Applicant",
+  gender: "male" as const,
   universityId: "ASTU/1234/15",
   email: "test@astu.edu.et",
   phone: "0912345678",
@@ -26,6 +27,13 @@ const base = {
 };
 
 assert.doesNotThrow(() => applicationSchema.parse(base));
+
+assert.throws(() =>
+  applicationSchema.parse({
+    ...base,
+    gender: "",
+  }),
+);
 
 assert.throws(() =>
   applicationSchema.parse({
