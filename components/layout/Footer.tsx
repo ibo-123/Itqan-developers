@@ -31,8 +31,9 @@ export function Footer() {
             </div>
           </div>
           <p className="mt-5 max-w-sm text-sm leading-relaxed text-white/70">
-            A technology community at {SITE.universityShort} where students learn,
-            collaborate, solve problems, and build meaningful digital solutions.
+            An Islamic-inspired development community at {SITE.universityShort},
+            organized by ASTU_MSJ, where members build production-level projects
+            and community programs together.
           </p>
           <p className="mt-5 text-sm tracking-wide text-gold/90">{SITE.tagline}</p>
         </div>
@@ -83,8 +84,8 @@ export function Footer() {
               </Link>
             </li>
             <li>
-              <Link href="/admin/login" className="hover:text-gold">
-                Admin portal
+              <Link href="/status" className="hover:text-gold">
+                Track application
               </Link>
             </li>
           </ul>

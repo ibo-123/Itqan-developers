@@ -28,8 +28,8 @@ export function CTA({ isOpen = true, telegramUrl }: CTAProps) {
         </h2>
         <Ornament className="mt-6" />
         <p className="mx-auto mt-5 max-w-xl text-base text-white/70">
-          Become part of a community where passionate students learn, collaborate,
-          solve problems, and build meaningful technology together.
+          Join Muslim students with development knowledge who build production-level
+          projects together and prepare bootcamps and other community programs.
         </p>
         <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
           <Button href={isOpen ? "/apply" : "/status"} size="lg" variant="primary">

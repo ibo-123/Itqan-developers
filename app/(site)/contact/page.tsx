@@ -19,7 +19,7 @@ export default function ContactPage() {
       <PageHero
         eyebrow="Contact"
         title="Reach the ITQAN DEVELOPERS team."
-        description="Questions about registration, eligibility, recruitment, or general community inquiries are welcome."
+        description="Use email or the official Telegram bot for registration help, eligibility questions, and first-selection updates."
       />
       <section className="bg-soft py-16 sm:py-20">
         <Container className="grid gap-8 md:grid-cols-2">
@@ -40,11 +40,11 @@ export default function ContactPage() {
 
           <div className="border border-emerald/10 bg-white px-6 py-8">
             <h2 className="font-display text-xl font-semibold text-ink">
-              Telegram support
+              Telegram bot
             </h2>
             <p className="mt-3 text-ink/70">
               Contact the team for registration help, eligibility questions,
-              recruitment updates, and general support.
+              and recruitment updates.
             </p>
             {telegramUrl ? (
               <Button
@@ -54,28 +54,31 @@ export default function ContactPage() {
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Open Telegram
+                Open Telegram bot
               </Button>
             ) : (
               <p className="mt-6 text-sm text-ink/50">
-                Telegram contact will appear here once{" "}
-                <code className="text-xs">NEXT_PUBLIC_TELEGRAM_URL</code> is
-                configured.
+                Telegram support will appear here once it is configured.
               </p>
             )}
           </div>
 
           <div className="border border-emerald/10 bg-white px-6 py-8 md:col-span-2">
             <h2 className="font-display text-xl font-semibold text-ink">
-              Ready to join?
+              Ready to apply?
             </h2>
             <p className="mt-3 text-ink/70">
-              Start your membership application to become part of ITQAN
-              DEVELOPERS.
+              Submit the first-selection application, then track the result with
+              your email and tracking code.
             </p>
-            <Button href="/apply" className="mt-6" variant="secondary">
-              Apply now
-            </Button>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Button href="/apply" variant="secondary">
+                Apply now
+              </Button>
+              <Button href="/status" variant="outline">
+                Track application
+              </Button>
+            </div>
           </div>
         </Container>
       </section>
