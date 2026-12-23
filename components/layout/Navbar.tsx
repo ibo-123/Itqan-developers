@@ -29,10 +29,6 @@ export function Navbar() {
   }, []);
 
   useEffect(() => {
-    setOpen(false);
-  }, [pathname]);
-
-  useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "";
     return () => {
       document.body.style.overflow = "";
@@ -53,7 +49,11 @@ export function Navbar() {
         className="h-0.5 bg-gradient-to-r from-emerald via-gold to-emerald"
       />
       <Container className="flex h-16 items-center justify-between gap-4 sm:h-[4.5rem]">
-        <Link href="/" className="group flex min-w-0 items-center gap-3">
+        <Link
+          href="/"
+          className="group flex min-w-0 items-center gap-3"
+          onClick={() => setOpen(false)}
+        >
           <BrandMark
             size="sm"
             className="transition-transform duration-300 group-hover:scale-105"
@@ -82,6 +82,7 @@ export function Navbar() {
               <Link
                 key={link.href}
                 href={link.href}
+                onClick={() => setOpen(false)}
                 className={cn(
                   "rounded-full px-3 py-1.5 text-[13px] transition-colors duration-200",
                   active
@@ -98,6 +99,7 @@ export function Navbar() {
         <div className="hidden items-center gap-2 lg:flex">
           <Link
             href="/status"
+            onClick={() => setOpen(false)}
             className={cn(
               "rounded-full px-3 py-2 text-sm transition-colors",
               pathname === "/status"
@@ -133,11 +135,12 @@ export function Navbar() {
           {NAV_LINKS.map((link) => {
             const active = isActivePath(pathname, link.href);
             return (
-              <Link
-                key={link.href}
-                href={link.href}
-                className={cn(
-                  "rounded-xl px-4 py-3 text-sm",
+            <Link
+              key={link.href}
+              href={link.href}
+              onClick={() => setOpen(false)}
+              className={cn(
+                "rounded-xl px-4 py-3 text-sm",
                   active
                     ? "bg-emerald/10 font-medium text-emerald"
                     : "text-ink/80 hover:bg-soft",
@@ -149,11 +152,17 @@ export function Navbar() {
           })}
           <Link
             href="/status"
+            onClick={() => setOpen(false)}
             className="rounded-xl px-4 py-3 text-sm text-ink/80 hover:bg-soft"
           >
             Track Application
           </Link>
-          <Button href="/apply" className="mt-2 w-full rounded-full" variant="secondary">
+          <Button
+            href="/apply"
+            className="mt-2 w-full rounded-full"
+            variant="secondary"
+            onClick={() => setOpen(false)}
+          >
             Apply Now
           </Button>
         </Container>

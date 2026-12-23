@@ -28,7 +28,7 @@ export const metadata: Metadata = {
     template: `%s · ${SITE.name}`,
   },
   description:
-    "ITQAN DEVELOPERS is a technology community at ASTU where students learn, collaborate, and build meaningful digital solutions with purpose and mastery.",
+    "ITQAN DEVELOPERS is an Islamic-inspired development community at ASTU, organized by ASTU_MSJ, where Muslim students with development knowledge build production-level projects and community programs.",
   keywords: [
     "ITQAN DEVELOPERS",
     "إتقان",
@@ -46,6 +46,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
+      data-scroll-behavior="smooth"
       className={`${plusJakarta.variable} ${sora.variable} ${amiri.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col bg-soft text-ink">
