@@ -37,6 +37,7 @@ type ButtonAsLink = CommonProps & {
   href: string;
   target?: string;
   rel?: string;
+  onClick?: React.MouseEventHandler<HTMLAnchorElement>;
 };
 
 export function Button(props: ButtonAsButton | ButtonAsLink) {
@@ -56,9 +57,15 @@ export function Button(props: ButtonAsButton | ButtonAsLink) {
   );
 
   if ("href" in props && props.href) {
-    const { href, target, rel } = props;
+    const { href, target, rel, onClick } = props;
     return (
-      <Link href={href} target={target} rel={rel} className={classes}>
+      <Link
+        href={href}
+        target={target}
+        rel={rel}
+        onClick={onClick}
+        className={classes}
+      >
         {children}
       </Link>
     );
