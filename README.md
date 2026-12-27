@@ -31,7 +31,7 @@ Open [http://localhost:3000](http://localhost:3000). Admin access is available a
 | `MONGODB_URI` | Database connection |
 | `AUTH_SECRET` | Admin JWT secret |
 | `CONTACT_EMAIL` / `NEXT_PUBLIC_CONTACT_EMAIL` | Public contact email |
-| `NEXT_PUBLIC_TELEGRAM_URL` | Official Telegram bot URL |
+| `NEXT_PUBLIC_TELEGRAM_URL` | Official Telegram bot URL. Defaults to `https://t.me/itqan_dvelopers_bot` |
 | `SEED_ADMIN_EMAIL` | Seeded admin email |
 | `SEED_ADMIN_PASSWORD` | Seeded admin password |
 

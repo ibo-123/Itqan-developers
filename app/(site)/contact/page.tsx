@@ -46,21 +46,15 @@ export default function ContactPage() {
               Contact the team for registration help, eligibility questions,
               and recruitment updates.
             </p>
-            {telegramUrl ? (
-              <Button
-                href={telegramUrl}
-                className="mt-6"
-                variant="secondary"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Open Telegram bot
-              </Button>
-            ) : (
-              <p className="mt-6 text-sm text-ink/50">
-                Telegram support will appear here once it is configured.
-              </p>
-            )}
+            <Button
+              href={telegramUrl}
+              className="mt-6"
+              variant="secondary"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Open Telegram bot
+            </Button>
           </div>
 
           <div className="border border-emerald/10 bg-white px-6 py-8 md:col-span-2">

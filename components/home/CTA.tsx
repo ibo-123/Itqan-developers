@@ -7,7 +7,7 @@ import { Ornament } from "@/components/ui/Ornament";
 
 type CTAProps = {
   isOpen?: boolean;
-  telegramUrl?: string | null;
+  telegramUrl?: string;
 };
 
 export function CTA({ isOpen = true, telegramUrl }: CTAProps) {

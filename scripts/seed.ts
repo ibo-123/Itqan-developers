@@ -13,6 +13,12 @@ async function seed() {
   const adminPassword = process.env.SEED_ADMIN_PASSWORD || "ItqanAdmin2026!";
   const adminName = process.env.SEED_ADMIN_NAME || "ITQAN Super Admin";
 
+
+
+
+
+
+  
   const existingAdmin = await Admin.findOne({ email: adminEmail });
   if (!existingAdmin) {
     await Admin.create({
